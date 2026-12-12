@@ -1,0 +1,7 @@
+[Unit]
+Description=Sinalizar o início do menu pela porta serial
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/bin/sh -c 'echo ROBOJON_HUD_READY > /dev/ttyS0'

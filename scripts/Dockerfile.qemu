@@ -1,0 +1,6 @@
+FROM debian:trixie-slim
+RUN apt-get update && apt-get install -y --no-install-recommends \
+        python3 qemu-system-x86 ovmf seabios \
+    && rm -rf /var/lib/apt/lists/*
+COPY smoke.py /smoke.py
+ENTRYPOINT ["/usr/bin/python3", "/smoke.py"]

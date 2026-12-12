@@ -1,3 +1,95 @@
-# Robojon-Entertainment-System
-este "sistema" que estou criando é uma tentativa de descomplicar os jogos no linux. com uma hud simples que lembra os consoles de mesa como playstation e xbox, ele foi criado para rodar a steam nativamente, ser leve, otimizado e rodar jogos com performance e graficos no ultra até em uma batata.
-(o que eu considero uma batata de computador pode não ser a sua batata de computador mas não vamos nos apegar aos detalhes)
+# Robojon Entertainment System
+
+**Versão experimental 0.1.0** · [Releases do projeto](https://github.com/jpespiuca-pixel/Robojon-Entertainment-System/releases)
+
+Distribuição Linux para jogar no PC com controle, teclado ou mouse. Usa Debian 13 x86-64, kernel Linux da série 6.12, Xfce e uma interface de tela cheia em português. A sessão começa em **Jogos**. Entre em **Sistema** quando precisar ajustar o computador ou abrir a área de trabalho.
+
+![Tela inicial com controle PlayStation simulado](docs/menu.png)
+
+<details>
+<summary>Ideia original do projeto</summary>
+
+> este "sistema" que estou criando é uma tentativa de descomplicar os jogos no linux. com uma hud simples que lembra os consoles de mesa como playstation e xbox, ele foi criado para rodar a steam nativamente, ser leve, otimizado e rodar jogos com performance e graficos no ultra até em uma batata.
+> (o que eu considero uma batata de computador pode não ser a sua batata de computador mas não vamos nos apegar aos detalhes)
+
+</details>
+
+Rodar tudo no ultra é uma ambição do projeto. Resolução, detalhes e FPS possíveis variam de acordo com o hardware e o jogo.
+
+## Comece pelo modo live
+
+1. Obtenha a ISO e seu arquivo de verificação na mesma pasta. Para gerar os dois a partir do código, veja [Compilação](#compilação).
+2. Confira a imagem com `sha256sum -c Robojon-Entertainment-System.iso.sha256`. Para experimentar com segurança, conecte a ISO como DVD de uma máquina virtual x86-64 com 2 processadores virtuais e 4 GiB de RAM. O teste de inicialização dispensa disco virtual.
+3. Escolha **Jogar ou instalar** no GRUB. A primeira opção abre a sessão live automaticamente. Se o vídeo falhar, experimente a segunda opção, com aceleração limitada. A ISO usa GRUB sem assinatura para Secure Boot.
+4. Selecione **Órbita** e pressione Enter, A ou ×. Pressione novamente para começar, depois alterne entre os anéis para evitar os satélites. Esc, B ou ○ volta ao menu. Luanti com Minetest Game, Trigger Rally e Neverball também vêm na imagem.
+
+O modo live grava em memória e perde dados ao reiniciar. Use-o para experimentar o sistema sem configurar contas. Para um PC físico, grave a imagem com um gravador de ISO em um pendrive de pelo menos 4 GB. **O gravador apaga o pendrive selecionado.** Inicialize pelo menu de boot do computador.
+
+### Instalação no disco
+
+Faça backup antes de particionar. Abra **Sistema → Energia e manutenção → Instalar no disco** e confirme para abrir o Calamares. O instalador exibe a marca Debian e copia o sistema Robojon da imagem. Reserve pelo menos 15 GiB para o sistema e espaço adicional para os jogos. Confira o disco e as partições antes de aplicar qualquer mudança. Evite usar esta versão experimental em um disco com dados importantes. A instalação completa e a atualização do bootloader em disco precisam de validação adicional.
+
+## Controles
+
+O atalho **Steam** fica no topo da tela em todas as abas. Pressione **Y** no Xbox, **△** no PlayStation ou **S** no teclado para abrir o Big Picture sem procurar a capa. Para abrir uma linha de comando, clique em **Terminal**, pressione **Ctrl+Alt+T** ou escolha **Sistema → Terminal** com o controle. O painel minimiza enquanto o terminal abre. Use Alt+Tab para voltar.
+
+| Ação | Teclado | Xbox | PlayStation |
+| --- | --- | --- | --- |
+| Escolher jogo ou ajuste | Setas | Direcional ou analógico esquerdo | Direcional ou analógico esquerdo |
+| Jogar ou selecionar | Enter | A | × |
+| Abrir Steam | S | Y | △ |
+| Abrir terminal | Ctrl+Alt+T | Sistema → Terminal | Sistema → Terminal |
+| Fixar ou remover favorito | F | X | □ |
+| Alternar Jogos e Sistema | Tab | LB ou RB | L1 ou R1 |
+| Voltar ao nível anterior | Esc | B | ○ |
+| Alterar volume ou perfil | ← e → | Esquerda e direita | Esquerda e direita |
+
+Conecte o controle por USB ou use **Sistema → Dispositivos → Bluetooth** para abrir o pareamento. O menu usa os mapeamentos do SDL2 e troca as dicas de botões ao reconhecer um controle PlayStation. Controles genéricos podem usar outra numeração. A compatibilidade dentro de cada jogo depende dele ou do Steam Input. Na tela inicial, B ou ○ seleciona o primeiro jogo. Esc no teclado abre o desktop.
+
+Os favoritos aparecem primeiro. Com o mouse, selecione a capa e clique em **Jogar**, ou clique mais uma vez na capa selecionada. Para reabrir o painel no Xfce, procure **Robojon Entertainment System** no menu Jogos ou execute `robojon`.
+
+### Biblioteca e desempenho
+
+- **Steam** inicia o cliente em Big Picture. O primeiro acesso baixa o cliente pela internet e requer uma conta. Escolha Proton nas configurações de compatibilidade do jogo quando necessário. Depois de instalar títulos, use **Sistema → Atualizar biblioteca**. O Robojon lê os manifestos e as capas locais.
+- **Sistema → Desempenho** permite trocar entre Automático, Leve, Equilibrado e Desempenho. Os perfis usam GameMode e MangoHud. Na Steam nativa, configure `robojon-run %command%` nas opções de inicialização de cada jogo que deve usar o perfil. [Perfis, biblioteca local, Flatpak e diagnóstico](docs/runtime.md)
+- **Sistema → Dispositivos** reúne volume, som, tela, rede e Bluetooth. As ferramentas gráficas abrem no Xfce. Use Alt+Tab para voltar ao painel minimizado. **Energia e manutenção** inclui suspensão, reinicialização e desligamento com confirmação. No sistema instalado, essa página permite atualizar os pacotes Debian. [Controles e atualizações](docs/system.md)
+
+### Hardware
+
+A base usa as instruções padrão do Debian amd64. A imagem traz microcódigo para CPUs AMD e Intel, firmware de vídeo, Mesa, OpenGL e Vulkan para 64 e 32 bits. O kernel inclui drivers para AMD Radeon e gráficos integrados Ryzen, Intel (incluindo Arc compatível) e NVIDIA via Nouveau. Para GPUs NVIDIA, consulte o [assistente opcional do driver proprietário](docs/nvidia.md) após instalar no disco.
+
+O sistema configura memória compactada zram sob demanda, até metade da RAM ou 4 GiB, e inicia o Xfce sem composição de janelas por padrão. O painel redesenha a tela quando há mudanças e libera as capas ao abrir jogos nativos. Em PCs antigos, comece com o perfil Leve e reduza a resolução no próprio jogo. A capacidade de rodar um título depende da CPU, GPU, driver, memória e da compatibilidade do jogo com Linux ou Proton. Alguns sistemas antitrapaça bloqueiam o Linux. O suporte de placas recém-lançadas depende das versões do kernel, firmware e Mesa.
+
+## Compilação
+
+No GitHub, depois de enviar o projeto para a branch padrão, abra **Actions → Gerar ISO do Robojon → Run workflow**. Após os testes, baixe e extraia o artefato `Robojon-Entertainment-System`. A execução é manual e o artefato expira em sete dias.
+
+Para compilar localmente, use Linux x86-64 com Docker Engine e BuildKit, Make, sha256sum e conexão aos repositórios Debian e Docker Hub. Planeje 20 GiB de espaço livre, ou 45 GiB com o driver de armazenamento VFS. A construção não requer acesso privilegiado a discos nem a dispositivos de loop. Execute na raiz do repositório.
+
+```sh
+make iso
+cd build
+sha256sum -c Robojon-Entertainment-System.iso.sha256
+```
+
+A imagem fica em `build/Robojon-Entertainment-System.iso`. O Dockerfile monta a raiz com pacotes dos repositórios Debian, gera o initramfs com live-boot, compacta o sistema em SquashFS e cria mídia BIOS/UEFI com GRUB. Para receber atualizações em uma recompilação, use `make iso BUILD_FLAGS="--pull --no-cache"`. Os pacotes acompanham o Debian 13, por isso builds em datas distintas podem gerar arquivos diferentes.
+
+### Desenvolvimento e testes
+
+No Debian 13, instale `python3-pygame` e `make` para testar somente o menu. Em um ambiente virtual, use Python 3.12 ou 3.13 com pygame 2.6.1. Os controles do sistema agem sobre a sessão de quem executa o menu. O comando de testes usa vídeo e áudio simulados e conecta um gamepad virtual pelo SDL2.
+
+```sh
+make test
+make run
+```
+
+Após compilar a imagem, os testes abaixo iniciam VMs QEMU com CPU emulada, sem rede e sem disco gravável. Verificam o sinal da primeira renderização pela serial e o botão na tela. Com `--play`, o QEMU envia Enter e Esc para conferir o jogo e o retorno ao painel. No BIOS, esse modo também captura a abertura do instalador para revisão visual, sem interagir com partições. No UEFI, registra a tela após Ctrl+Alt+T. Consulte `build/qa/` para as telas e logs.
+
+```sh
+make smoke EXTRA="--play --timeout 520"
+make smoke-uefi EXTRA="--play --timeout 520"
+```
+
+O painel usa as capturas e os ícones distribuídos com Luanti, Minetest Game, Trigger Rally, Neverball e Xfce Terminal. A marca Steam vem do [Simple Icons](https://github.com/simple-icons/simple-icons/blob/develop/icons/steam.svg) e pertence à Valve. A capa de Órbita é uma captura de partida e o fundo espacial foi gerado para o projeto. O Robojon é independente da Valve, da Sony e da Microsoft.
+
+Os programas e jogos empacotados têm suas próprias licenças em `/usr/share/doc/*/copyright`. A distribuição inclui firmware e pacotes de repositórios adicionais do Debian. Antes de redistribuir uma imagem, confira as licenças e as obrigações relativas ao código-fonte.

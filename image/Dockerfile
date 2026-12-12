@@ -1,0 +1,41 @@
+FROM debian:trixie-slim AS system
+COPY image/packages /tmp/packages
+RUN set -eux; \
+    sed -i 's/^Components: main$/Components: main contrib non-free non-free-firmware/' /etc/apt/sources.list.d/debian.sources; \
+    rm /etc/dpkg/dpkg.cfg.d/docker; \
+    dpkg --add-architecture i386; \
+    apt-get -o Acquire::Retries=4 update; \
+    DEBIAN_FRONTEND=noninteractive apt-get -o Acquire::Retries=4 install -y --no-install-recommends $(cat /tmp/packages); \
+    rm -rf /var/lib/apt/lists/* /tmp/packages
+
+FROM debian:trixie-slim AS tools
+RUN apt-get update && apt-get install -y --no-install-recommends \
+        grub-pc-bin grub-efi-amd64-bin grub-common mtools xorriso squashfs-tools
+
+FROM system AS console
+RUN apt-get -o Acquire::Retries=4 update && DEBIAN_FRONTEND=noninteractive \
+    apt-get -o Acquire::Retries=4 install -y --no-install-recommends \
+        luanti luanti-game-minetest trigger-rally console-setup nano xdg-utils \
+        systemd-zram-generator wireplumber bash-completion xinput && \
+    rm -rf /var/lib/apt/lists/*
+
+FROM console AS desktop
+RUN --mount=type=bind,target=/src \
+    cp -r /src/image /tmp/image && sh /tmp/image/setup.sh && \
+    cp -r /src/robojon /usr/lib/python3/dist-packages/robojon && \
+    chmod -R a+rX /usr/lib/python3/dist-packages/robojon && \
+    python3 -I -c 'from robojon import runtime, orbita; assert runtime.games()[0].available'
+
+FROM tools AS mastering
+COPY image/grub.cfg /iso/boot/grub/grub.cfg
+RUN --mount=type=bind,from=desktop,target=/rootfs \
+    set -eu; mkdir /iso/live; \
+    cp /rootfs/boot/vmlinuz-* /iso/live/vmlinuz; \
+    cp /rootfs/boot/initrd.img-* /iso/live/initrd.img; \
+    mksquashfs /rootfs /iso/live/filesystem.squashfs -noappend -comp zstd -Xcompression-level 4 \
+        -processors 4 -no-progress -e .dockerenv; \
+    grub-script-check /iso/boot/grub/grub.cfg; \
+    grub-mkrescue -o /Robojon-Entertainment-System.iso /iso -volid ROBOJON
+
+FROM scratch AS release
+COPY --from=mastering /Robojon-Entertainment-System.iso /

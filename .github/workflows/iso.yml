@@ -1,0 +1,41 @@
+name: Gerar ISO do Robojon
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  iso:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - name: Testar o menu
+        run: |
+          python3 -m venv .venv
+          .venv/bin/pip install pygame==2.6.1
+          make test PYTHON=.venv/bin/python3
+      - name: Construir e conferir a ISO
+        run: |
+          make iso
+          cd build
+          sha256sum -c Robojon-Entertainment-System.iso.sha256
+      - name: Testar o boot e o jogo sem disco gravável
+        run: make smoke smoke-uefi EXTRA="--play --timeout 600"
+      - name: Guardar logs e capturas
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: diagnostico
+          path: build/qa
+          retention-days: 7
+          if-no-files-found: ignore
+      - name: Guardar imagem e checksum
+        uses: actions/upload-artifact@v4
+        with:
+          name: Robojon-Entertainment-System
+          path: build/*.iso*
+          compression-level: 0
+          retention-days: 7
+          if-no-files-found: error

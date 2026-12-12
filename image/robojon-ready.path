@@ -1,0 +1,10 @@
+[Unit]
+Description=Aguardar o primeiro quadro do Robojon na sessão live
+ConditionKernelCommandLine=boot=live
+ConditionPathExists=/dev/ttyS0
+
+[Path]
+PathExists=/run/user/1000/robojon-ready
+
+[Install]
+WantedBy=multi-user.target

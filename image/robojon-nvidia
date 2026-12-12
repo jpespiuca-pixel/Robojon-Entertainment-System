@@ -1,0 +1,105 @@
+#!/bin/sh
+# Verificação local por padrão. Somente o APT é chamado com sudo.
+set -eu
+PATH="$PATH:/usr/sbin:/sbin"
+export PATH
+
+fail() {
+    printf '%s\n' "$*" >&2
+    exit 1
+}
+
+confirm() {
+    printf '%s\nDigite SIM para continuar: ' "$1"
+    read -r answer && [ "$answer" = SIM ] || fail 'Operação cancelada.'
+}
+
+# Uma consulta por placa evita aceitar uma GPU incompatível por engano em
+# computadores com placas de diferentes gerações.
+check_driver() {
+    for pci_id do
+        result=$(LC_ALL=C nvidia-detect "$pci_id") || {
+            printf '%s\n' "$result"
+            fail "Suporte não confirmado para $pci_id. Consulte a documentação NVIDIA do Debian."
+        }
+        printf '%s\n' "$result"
+        printf '%s\n' "$result" | grep -Eq '^[[:space:]]+nvidia-driver[[:space:]]*$' ||
+            fail "O Debian não recomendou o pacote nvidia-driver padrão para $pci_id."
+    done
+}
+
+mode=${1:---check}
+case "$mode:$#" in
+    --check:0|--check:1|--install:1) ;;
+    *) echo 'Uso: robojon-nvidia [--check | --install]' >&2; exit 2 ;;
+esac
+
+kernel=$(uname -r)
+printf 'Kernel %s\n' "$kernel"
+set --
+for device in /sys/bus/pci/devices/*; do
+    [ -r "$device/vendor" ] && [ "$(cat "$device/vendor")" = 0x10de ] || continue
+    case $(cat "$device/class") in
+        0x03*) id=$(cat "$device/device"); set -- "$@" "10de:${id#0x}" ;;
+    esac
+done
+[ "$#" -gt 0 ] || fail 'Nenhuma GPU NVIDIA detectada no barramento PCI.'
+printf 'GPU NVIDIA %s\n' "$@"
+
+secure=legacy
+if [ -d /sys/firmware/efi ]; then
+    var=/sys/firmware/efi/efivars/SecureBoot-8be4df61-93ca-11d2-aa0d-00e098032b8c
+    # Os primeiros quatro bytes da variável UEFI contêm os atributos.
+    case $(od -An -j4 -N1 -tu1 "$var" 2>/dev/null || true) in
+        *0) secure=desativado ;;
+        *1) secure=ativo ;;
+        *) secure=desconhecido ;;
+    esac
+fi
+printf 'Secure Boot: %s\n' "$secure"
+if [ "$mode" = --check ]; then
+    if command -v nvidia-detect >/dev/null; then
+        check_driver "$@"
+    else
+        echo 'Compatibilidade pendente. O modo --install oferece instalar o nvidia-detect.'
+    fi
+    exit 0
+fi
+
+[ "$(id -u)" -ne 0 ] || fail 'Execute como usuário comum. O assistente solicitará sudo.'
+if [ -d /run/live/medium ] || grep -Eq '(^|[[:space:]])boot=live([[:space:]]|$)' /proc/cmdline; then
+    fail 'Use --install após instalar no disco e reiniciar fora da sessão live.'
+fi
+case $(findmnt -n -o FSTYPE /) in
+    overlay|squashfs|aufs|tmpfs|'') fail 'É necessário um sistema instalado no disco.' ;;
+esac
+grep -q '^13\.' /etc/debian_version && [ "$(dpkg --print-architecture)" = amd64 ] ||
+    fail 'Este assistente requer Debian 13 (trixie) amd64.'
+dpkg --print-foreign-architectures | grep -qx i386 ||
+    fail 'Habilite i386 no dpkg para obter as bibliotecas de 32 bits.'
+case "$kernel" in
+    *-rt-amd64) fail 'Kernel em tempo real incompatível com este driver.' ;;
+    *-amd64) ;;
+    *) fail 'Use o kernel linux-image-amd64 do Debian.' ;;
+esac
+if [ "$secure" = desconhecido ]; then
+    fail 'Não foi possível verificar o Secure Boot. Consulte https://wiki.debian.org/SecureBoot'
+elif [ "$secure" = ativo ]; then
+    command -v mokutil >/dev/null && mokutil --test-key /var/lib/dkms/mok.pub ||
+        fail 'Confirme o registro da chave DKMS antes de prosseguir. Consulte https://wiki.debian.org/SecureBoot'
+fi
+
+confirm 'Atualizar os índices APT e instalar ou atualizar o detector nvidia-detect?'
+sudo /usr/bin/apt-get -o APT::Update::Error-Mode=any update
+sudo /usr/bin/apt-get --no-remove install nvidia-detect
+check_driver "$@"
+
+set -- "linux-headers-$kernel" linux-headers-amd64 nvidia-driver nvidia-kernel-dkms \
+    nvidia-driver-libs:i386 nvidia-vulkan-icd nvidia-vulkan-icd:i386 nvidia-smi
+apt-get --simulate --no-remove install "$@" ||
+    fail 'Verifique os repositórios e os cabeçalhos do kernel em uso. Instalação do driver cancelada.'
+confirm 'Instalar os pacotes acima, incluindo o driver proprietário NVIDIA e módulos DKMS?'
+sudo /usr/bin/apt-get --no-remove install "$@"
+modinfo -k "$kernel" nvidia-current >/dev/null ||
+    fail 'Pacotes instalados, mas o módulo não foi localizado. Verifique dkms status antes de reiniciar.'
+echo 'Módulo localizado. Reinicie o sistema e confira nvidia-smi e vulkaninfo --summary.'

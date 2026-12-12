@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Robojon Entertainment System
+Comment=Jogos e ajustes de desempenho
+Icon=applications-games
+Exec=/usr/local/bin/robojon
+Terminal=false
+Categories=Game;
