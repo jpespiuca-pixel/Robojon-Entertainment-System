@@ -83,6 +83,28 @@ class MenuTests(unittest.TestCase):
         self.assertTrue(menu.running)
         self.assertFalse(menu.chimes.samples)
 
+    def test_boot_frame_in_wide_and_classic_resolution(self):
+        from pathlib import Path
+        from scripts.smoke import frame_matches
+        menu = self.app
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "frame.ppm"
+            for w, h in ((1280, 720), (1024, 768)):
+                output = pg.Surface((w, h))
+                rect = menu.display.get_rect().fit(output.get_rect())
+
+                def matches():
+                    path.write_bytes(f"P6\n{w} {h}\n255\n".encode() + pg.image.tobytes(output, "RGB"))
+                    return frame_matches(path, False)
+
+                output.fill("white")
+                self.assertFalse(matches())
+                for tab in (0, 4):
+                    menu.change_tab(tab)
+                    menu.render()
+                    output.blit(pg.transform.smoothscale(menu.display, rect.size), rect)
+                    self.assertEqual(matches(), tab == 0)
+
     def test_mouse_and_large_library(self):
         menu = self.app
         menu.games.extend(rt.Game(str(i), "Jogo número " + str(i), ()) for i in range(100))

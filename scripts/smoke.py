@@ -43,29 +43,45 @@ def key(monitor, *codes):
     }})
 
 
+def frame_matches(ppm, game):
+    """Reconhece o botão e, no menu, o destaque da aba Jogos na sessão live."""
+    with ppm.open("rb") as stream:
+        if stream.readline().strip() != b"P6":
+            raise RuntimeError("Captura PPM inválida")
+        width, height = map(int, stream.readline().split())
+        stream.readline()
+        pixels = stream.read()
+    scale = min(width / 1440, height / 810)
+    x0, y0 = (width-1440*scale)/2, (height-810*scale)/2
+    region = (90, 540, 520, 600) if game else (110, 413, 226, 456)
+    hits = 0
+    for y in range(region[1], region[3], 4):
+        for x in range(region[0], region[2], 4):
+            offset = 3 * (int(y0+y*scale)*width + int(x0+x*scale))
+            r, g, b = pixels[offset:offset+3]
+            if g > 220 and b > 225 and (r < 130 if game else r > 230):
+                hits += 1
+    if game:
+        return hits > 800
+    if hits <= 160:
+        return False
+    # O botão branco sozinho também pode aparecer em uma janela do Xfce.
+    cyan = 0
+    for y in range(86, 90):
+        for x in range(360, 420, 3):
+            offset = 3 * (int(y0+y*scale)*width + int(x0+x*scale))
+            r, g, b = pixels[offset:offset+3]
+            if r < 165 and g > 185 and b > 190:
+                cyan += 1
+    return cyan >= 20
+
+
 def check_frame(monitor, tmp, capture, game):
-    # Verifica o botão na região esperada, já descontadas as barras pretas.
     ppm = tmp / "frame.ppm"
     deadline = time.monotonic() + 90
     while time.monotonic() < deadline:
         screenshot(monitor, ppm)
-        with ppm.open("rb") as stream:
-            if stream.readline().strip() != b"P6":
-                raise RuntimeError("Captura PPM inválida")
-            width, height = map(int, stream.readline().split())
-            stream.readline()
-            pixels = stream.read()
-        scale = min(width / 1440, height / 810)
-        x0, y0 = (width-1440*scale)/2, (height-810*scale)/2
-        region = (90, 540, 520, 600) if game else (110, 413, 226, 456)
-        hits = 0
-        for y in range(region[1], region[3], 4):
-            for x in range(region[0], region[2], 4):
-                offset = 3 * (int(y0+y*scale)*width + int(x0+x*scale))
-                r, g, b = pixels[offset:offset+3]
-                if g > 220 and b > 225 and (r < 130 if game else r > 230):
-                    hits += 1
-        if hits > (800 if game else 160):
+        if frame_matches(ppm, game):
             screenshot(monitor, capture)
             return
         time.sleep(1)
@@ -99,6 +115,7 @@ def boot(iso, out, uefi, timeout, tmp, play, installer):
     with subprocess.Popen(cmd) as vm:
         try:
             deadline = time.monotonic() + timeout
+            probe = time.monotonic() + 30
             with serial.open("rb") as log:
                 tail = b""
                 while time.monotonic() < deadline:
@@ -108,6 +125,15 @@ def boot(iso, out, uefi, timeout, tmp, play, installer):
                     if READY in tail:
                         time.sleep(4)
                         break
+                    # Algumas sessões live chegam ao painel sem disparar a
+                    # unidade .path do systemd. Exigir a mesma tela nos dois casos.
+                    if time.monotonic() >= probe:
+                        frame = tmp / "boot.ppm"
+                        screenshot(monitor, frame)
+                        if frame_matches(frame, False):
+                            print("Menu detectado pela tela antes do sinal serial.")
+                            break
+                        probe = time.monotonic() + 10
                     time.sleep(0.5)
                 else:
                     screenshot(monitor, capture)

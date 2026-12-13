@@ -96,7 +96,7 @@ make test
 make run
 ```
 
-Após compilar a imagem, os testes abaixo iniciam VMs QEMU com CPU emulada, sem rede e sem disco gravável. Verificam o sinal da primeira renderização pela serial e o botão na tela. Com `--play`, o QEMU envia Enter e Esc para conferir o jogo e o retorno ao painel. No BIOS, esse modo também captura a abertura do instalador para revisão visual, sem interagir com partições. No UEFI, registra a tela após Ctrl+Alt+T. Consulte `build/qa/` para as telas e logs.
+Após compilar a imagem, os testes abaixo iniciam VMs QEMU com CPU emulada, sem rede e sem disco gravável. Conferem o botão de jogar e a aba Jogos na tela. O sinal da porta serial antecipa a verificação. Se ele não chegar, o teste procura esses elementos diretamente na tela. Com `--play`, o QEMU envia Enter e Esc para conferir o jogo e o retorno ao painel. No BIOS, esse modo também captura a abertura do instalador para revisão visual, sem interagir com partições. No UEFI, registra a tela após Ctrl+Alt+T. Consulte `build/qa/` para as telas e logs.
 
 ```sh
 make smoke EXTRA="--play --timeout 520"
