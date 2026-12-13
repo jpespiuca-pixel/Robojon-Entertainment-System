@@ -1,6 +1,6 @@
 # Robojon Entertainment System
 
-**Versão experimental 0.1.0** · [Releases do projeto](https://github.com/jpespiuca-pixel/Robojon-Entertainment-System/releases)
+**Versão experimental 0.1.1** · [Releases do projeto](https://github.com/jpespiuca-pixel/Robojon-Entertainment-System/releases)
 
 Distribuição Linux para jogar no PC com controle, teclado ou mouse. Usa Debian 13 x86-64, kernel Linux da série 6.12, Xfce e uma interface de tela cheia em português. A sessão começa em **Jogos**. Entre em **Sistema** quando precisar ajustar o computador ou abrir a área de trabalho.
 
@@ -63,7 +63,7 @@ Os sons do menu vêm desligados. Ligue-os para ouvir sinais diferentes ao navega
 
 ### Biblioteca e desempenho
 
-- **Steam** inicia o cliente em Big Picture. O primeiro acesso baixa o cliente pela internet e requer uma conta. Escolha Proton nas configurações de compatibilidade do jogo quando necessário. Depois de instalar títulos, use **Sistema → Atualizar biblioteca**. O Robojon lê os manifestos e as capas locais.
+- **Steam** inicia o cliente em Big Picture. O primeiro acesso baixa o cliente pela internet e requer uma conta. Escolha Proton nas configurações de compatibilidade do jogo quando necessário. Depois de instalar títulos, use **Sistema → Atualizar biblioteca**. O Robojon lê os manifestos e as capas locais. Você também pode [escolher a capa de cada jogo adicionado](docs/runtime.md#escolher-uma-capa).
 - **Sistema → Desempenho** permite trocar entre Automático, Leve, Equilibrado e Desempenho. Os perfis usam GameMode e MangoHud. Na Steam nativa, configure `robojon-run %command%` nas opções de inicialização de cada jogo que deve usar o perfil. [Perfis, biblioteca local, Flatpak e diagnóstico](docs/runtime.md)
 - **Sistema → Dispositivos** reúne volume, som, tela, rede e Bluetooth. As ferramentas gráficas abrem no Xfce. Use Alt+Tab para voltar ao painel minimizado. **Energia e manutenção** inclui suspensão, reinicialização e desligamento com confirmação. No sistema instalado, essa página permite atualizar os pacotes Debian. [Controles e atualizações](docs/system.md)
 
@@ -75,7 +75,7 @@ O sistema configura memória compactada zram sob demanda, até metade da RAM ou 
 
 ## Compilação
 
-No GitHub, depois de enviar o projeto para a branch padrão, abra **Actions → Gerar ISO do Robojon → Run workflow**. Após os testes, baixe e extraia o artefato `Robojon-Entertainment-System`. O artefato de teste expira em sete dias. Para preparar uma versão, crie um rascunho no GitHub e envie a tag correspondente (por exemplo, `v0.1.0`). O fluxo da tag anexa a ISO e o SHA-256 ao rascunho após os testes. A publicação é manual.
+No GitHub, depois de enviar o projeto para a branch padrão, abra **Actions → Gerar ISO do Robojon → Run workflow**. Após os testes, baixe e extraia o artefato `Robojon-Entertainment-System`. O artefato de teste expira em sete dias. Para preparar uma versão, crie um rascunho no GitHub e envie a tag correspondente (por exemplo, `v0.1.1`). O fluxo da tag anexa a ISO e o SHA-256 ao rascunho após os testes. A publicação é manual.
 
 Para compilar localmente, use Linux x86-64 com Docker Engine e BuildKit, Make, sha256sum e conexão aos repositórios Debian e Docker Hub. Planeje 20 GiB de espaço livre, ou 45 GiB com o driver de armazenamento VFS. A construção não requer acesso privilegiado a discos nem a dispositivos de loop. Execute na raiz do repositório.
 

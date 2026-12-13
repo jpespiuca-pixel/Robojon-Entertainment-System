@@ -226,6 +226,14 @@ def _wide_image(path: Path) -> bool:
     return False
 
 
+def custom_covers(game: Game):
+    if re.fullmatch(r"(steam|local)-[a-z0-9_-]+", game.id):
+        for suffix in (".png", ".jpg", ".jpeg"):
+            path = _config() / "covers" / (game.id + suffix)
+            if path.is_file():
+                yield path
+
+
 def steam_cover(game: Game) -> Path | None:
     """Busca capas locais antigas e as imagens com nomes em hash do Steam atual."""
     match = re.fullmatch(r"steam-([0-9]{1,10})", game.id)

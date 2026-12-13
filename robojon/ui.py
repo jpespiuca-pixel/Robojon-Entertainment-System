@@ -8,7 +8,7 @@ import platform
 import pygame as pg
 
 from . import runtime as rt
-from . import artwork
+from . import __version__, artwork
 
 SIZE = (1440, 810)
 WHITE = (250, 252, 255)
@@ -249,7 +249,7 @@ class View:
             self.text("Os outros ajustes abrem no desktop.", 770, 579, 21, DIM)
             return
         if app.tab == 3:
-            self.text("ROBOJON ENTERTAINMENT SYSTEM", 770, 243, 17, self.accent, True)
+            self.text(f"ROBOJON ENTERTAINMENT SYSTEM   /   {__version__}", 770, 243, 17, self.accent, True)
             self.text("Debian 13   /   Live" if app.live else platform.freedesktop_os_release().get("PRETTY_NAME", "Linux"),
                       770, 287, 26, bold=True, limit=588)
             self.text(f"Linux {platform.release()}", 770, 338, 20, DIM, limit=588)

@@ -41,6 +41,15 @@ Crie `~/.config/robojon/games.json` e selecione **Sistema → Atualizar bibliote
 
 Use um identificador único com letras minúsculas sem acentos, dígitos, `_` ou `-`. Cada argumento tem uma posição própria na lista. O primeiro item pode ser um caminho absoluto ou um programa no `PATH`. Caminhos relativos como `./corrida` exigem `cwd`. O atalho `~` funciona no executável e na pasta de trabalho. O painel inicia programas com as permissões do seu usuário, sem interpretar comandos de shell. Só adicione programas confiáveis.
 
+### Escolher uma capa
+
+Guarde uma imagem horizontal PNG ou JPEG em `~/.config/robojon/covers/`. Use a pasta `robojon/covers` dentro de `XDG_CONFIG_HOME` se você tiver escolhido outra pasta de configuração. O nome da imagem deve corresponder ao identificador exibido por `python3 -m robojon.runtime`.
+
+- Para o jogo local `corrida` do exemplo, salve `local-corrida.jpg`.
+- Para um jogo Steam de AppID `321`, use `steam-321.png`.
+
+Selecione **Sistema → Atualizar biblioteca** para ver a imagem no cartão e no fundo. Se a imagem estiver ausente ou ilegível, o painel volta a procurar a arte da Steam ou usa um cartão com o nome. Prefira imagens com a parte mais importante no centro, pois o painel recorta as bordas para preencher a tela.
+
 ## Como funcionam os perfis
 
 O modo automático usa o número de processadores lógicos disponíveis, a RAM visível ao Linux, o driver de vídeo carregado e a memória de vídeo informada pelo kernel. Ele escolhe primeiro `low` se alguma condição dessa linha for verdadeira. Caso contrário, tenta `performance` e usa `balanced` nos demais casos.

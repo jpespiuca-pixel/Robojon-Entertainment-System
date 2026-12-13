@@ -17,6 +17,15 @@ SCREENSHOTS = {"luanti": "luanti/games/minetest_game/screenshot.png",
                "neverball": "games/neverball/shot-medium/title.jpg"}
 
 
+def _scale(image, size):
+    # A SDL pode manter a paleta de 8 bits de um PNG. O smoothscale exige RGB(A).
+    if image.get_bitsize() not in (24, 32):
+        rgba = pg.Surface(image.get_size(), pg.SRCALPHA)
+        rgba.blit(image, (0, 0))
+        image = rgba
+    return pg.transform.smoothscale(image, size)
+
+
 @lru_cache(maxsize=12)
 def icon(name, size):
     if name == "steam":
@@ -32,13 +41,19 @@ def icon(name, size):
             src = SHARE / f"icons/hicolor/{pixels}x{pixels}/apps/{ICONS[name]}.png"
             if src.is_file():
                 try:
-                    return pg.transform.smoothscale(pg.image.load(src), (size, size))
+                    return _scale(pg.image.load(src), (size, size))
                 except (pg.error, OSError):
                     continue
     return None
 
 
 def screenshot(game):
+    if game.id.startswith(("steam-", "local-")):
+        for path in runtime.custom_covers(game):
+            try:
+                return pg.image.load(path)
+            except (pg.error, OSError):
+                continue
     try:
         if game.id == "orbita":
             return pg.image.load(ASSETS / "partida.png").subsurface(370, 0, 590, 540)
@@ -65,7 +80,7 @@ def panel(game, size, hero=False):
         source = pg.Rect(0, 0, width, height).fit(photo.get_rect())
         source.center = (w//2, h//2)
         if source.width and source.height:
-            canvas.blit(pg.transform.smoothscale(photo.subsurface(source), size), (0, 0))
+            canvas.blit(_scale(photo.subsurface(source), size), (0, 0))
     else:
         # Nenhuma capa local disponível. O nome e a cor identificam o bloco.
         for y in range(height):
