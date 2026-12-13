@@ -1,8 +1,9 @@
 [Desktop Entry]
 Type=Application
 Name=Robojon Entertainment System
-Comment=Jogos e ajustes de desempenho
-Icon=applications-games
+GenericName=Modo console
+Comment=Minha biblioteca, controles e desempenho
+Icon=/usr/lib/python3/dist-packages/robojon/assets/robojon.svg
 Exec=/usr/local/bin/robojon
 Terminal=false
 Categories=Game;

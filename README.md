@@ -48,6 +48,19 @@ Conecte o controle por USB ou use **Sistema → Dispositivos → Bluetooth** par
 
 Os favoritos aparecem primeiro. Com o mouse, selecione a capa e clique em **Jogar**, ou clique mais uma vez na capa selecionada. Para reabrir o painel no Xfce, procure **Robojon Entertainment System** no menu Jogos ou execute `robojon`.
 
+### Personalize o Robojon
+
+O robô e seu anel acompanham a arte de **Órbita**, o jogo criado para o Robojon. Em **Sistema → Personalizar**, use ← e → para escolher **Aurora**, **Coral**, **Lunar** ou **Solar**. A cor muda na hora, inclusive nos indicadores de seleção. Também dá para clicar nas amostras.
+
+Os sons do menu vêm desligados. Ligue-os para ouvir sinais diferentes ao navegar, selecionar e voltar. As escolhas e os favoritos ficam salvos por usuário no sistema instalado.
+
+<details>
+<summary>Ver tela de personalização</summary>
+
+![Menu de personalização com o robô e as quatro amostras](docs/personalizar.png)
+
+</details>
+
 ### Biblioteca e desempenho
 
 - **Steam** inicia o cliente em Big Picture. O primeiro acesso baixa o cliente pela internet e requer uma conta. Escolha Proton nas configurações de compatibilidade do jogo quando necessário. Depois de instalar títulos, use **Sistema → Atualizar biblioteca**. O Robojon lê os manifestos e as capas locais.
@@ -62,7 +75,7 @@ O sistema configura memória compactada zram sob demanda, até metade da RAM ou 
 
 ## Compilação
 
-No GitHub, depois de enviar o projeto para a branch padrão, abra **Actions → Gerar ISO do Robojon → Run workflow**. Após os testes, baixe e extraia o artefato `Robojon-Entertainment-System`. A execução é manual e o artefato expira em sete dias.
+No GitHub, depois de enviar o projeto para a branch padrão, abra **Actions → Gerar ISO do Robojon → Run workflow**. Após os testes, baixe e extraia o artefato `Robojon-Entertainment-System`. O artefato de teste expira em sete dias. Para preparar uma versão, crie um rascunho no GitHub e envie a tag correspondente (por exemplo, `v0.1.0`). O fluxo da tag anexa a ISO e o SHA-256 ao rascunho após os testes. A publicação é manual.
 
 Para compilar localmente, use Linux x86-64 com Docker Engine e BuildKit, Make, sha256sum e conexão aos repositórios Debian e Docker Hub. Planeje 20 GiB de espaço livre, ou 45 GiB com o driver de armazenamento VFS. A construção não requer acesso privilegiado a discos nem a dispositivos de loop. Execute na raiz do repositório.
 

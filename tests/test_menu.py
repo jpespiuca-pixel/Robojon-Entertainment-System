@@ -41,6 +41,48 @@ class MenuTests(unittest.TestCase):
         menu.act("back")
         self.assertFalse(menu.running)
 
+    def test_personalize_with_controller_and_mouse(self):
+        menu = self.app
+        for action in ("tab", "down", "down", "go"):
+            menu.act(action)
+        self.assertEqual(menu.options[menu.row], "theme")
+        menu.render()
+        initial = menu.view.accent
+        menu.event(pg.event.Event(pg.CONTROLLERBUTTONDOWN, button=pg.CONTROLLER_BUTTON_DPAD_LEFT))
+        menu.render()
+        self.assertNotEqual(menu.view.accent, initial)
+        self.assertEqual(rt.load_settings().theme, "solar")
+        lunar = next(box for box, action in menu.view.hits if action == ("palette", 2))
+        pos = tuple(int(coord * .8) for coord in lunar.center)
+        menu.event(pg.event.Event(pg.MOUSEBUTTONDOWN, button=1, pos=pos))
+        self.assertEqual(Menu(True).settings.theme, "lunar")
+        menu.act("back")
+        self.assertEqual(menu.options[menu.row], "look")
+
+    def test_menu_sounds_are_optional(self):
+        menu = self.app
+        self.addCleanup(menu.chimes.close)
+        menu.change_tab(5)
+        menu.act("down")
+        self.assertFalse(menu.chimes.samples)
+        menu.act("go")
+        self.assertTrue(rt.load_settings().sounds)
+        self.assertGreater(menu.chimes.samples["hello"].get_length(), .15)
+        menu.act("go")
+        self.assertFalse(menu.chimes.samples)
+        self.assertFalse(rt.load_settings().sounds)
+
+    def test_no_audio_device(self):
+        menu = self.app
+        menu.change_tab(5)
+        menu.act("down")
+        with patch.object(pg.mixer, "init", side_effect=pg.error("no device")):
+            menu.act("go")
+            menu.act("back")
+            menu.render()
+        self.assertTrue(menu.running)
+        self.assertFalse(menu.chimes.samples)
+
     def test_mouse_and_large_library(self):
         menu = self.app
         menu.games.extend(rt.Game(str(i), "Jogo número " + str(i), ()) for i in range(100))

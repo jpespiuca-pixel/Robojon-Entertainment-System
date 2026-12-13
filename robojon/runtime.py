@@ -14,6 +14,7 @@ import tempfile
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
 
+THEMES = ("aurora", "coral", "lunar", "solar")
 PROFILES = ("auto", "low", "balanced", "performance")
 FPS = {"low": 30, "balanced": 60, "performance": 0}
 VENDORS = {"0x1002": "AMD", "0x10de": "NVIDIA", "0x8086": "Intel"}
@@ -43,6 +44,8 @@ class Settings:
     hud: bool = False
     scaling: bool = False
     favorites: list[str] = field(default_factory=list)
+    theme: str = "aurora"
+    sounds: bool = False
 
 
 @dataclass(frozen=True)
@@ -156,6 +159,8 @@ def load_settings() -> Settings:
         state.get("scaling") is True,
         [key for key in state["favorites"] if isinstance(key, str)]
         if isinstance(state.get("favorites"), list) else [],
+        state["theme"] if state.get("theme") in THEMES else "aurora",
+        state.get("sounds") is True,
     )
 
 

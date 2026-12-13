@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <title>Robojon</title>
+  <g transform="rotate(-9 128 128)">
+    <path d="M115 59 97 27" stroke="#85f3ff" stroke-width="11" stroke-linecap="round"/>
+    <path d="M94 4 101 19 116 25 101 31 94 47 87 31 72 25 87 19Z" fill="#ff997f"/>
+    <rect x="16" y="102" width="224" height="69" rx="24" fill="#4963d0"/>
+    <rect x="30" y="48" width="196" height="164" rx="68" fill="#b5c7ff"/>
+    <rect x="32" y="45" width="192" height="156" rx="66" fill="#f4f9ff"/>
+    <rect x="47" y="79" width="162" height="100" rx="48" fill="#101339"/>
+    <path d="M70 116Q76 95 104 95H150" fill="none" stroke="#2b376b" stroke-width="7" stroke-linecap="round"/>
+    <g fill="#7ff2ff">
+      <rect x="93" y="112" width="17" height="38" rx="8.5"/>
+      <rect x="160" y="112" width="17" height="38" rx="8.5"/>
+    </g>
+    <path d="M125 145 Q135 155 145 145" stroke="#eeeeff" stroke-width="5" fill="none" stroke-linecap="round"/>
+    <path d="M32 152C-21 210 47 231 136 211 209 195 254 161 229 133" fill="none" stroke="#111737" stroke-width="22" stroke-linecap="round"/>
+    <path d="M32 152C-21 210 47 231 136 211 209 195 254 161 229 133" fill="none" stroke="#7ff2ff" stroke-width="11" stroke-linecap="round"/>
+    <circle cx="54" cy="216" r="15" fill="#ff9275" stroke="#111737" stroke-width="6"/>
+  </g>
+</svg>

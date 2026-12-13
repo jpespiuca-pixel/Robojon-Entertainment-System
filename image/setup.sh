@@ -10,6 +10,33 @@ sed -i 's/^# pt_BR.UTF-8 UTF-8/pt_BR.UTF-8 UTF-8/;s/^# en_US.UTF-8 UTF-8/en_US.U
 locale-gen
 update-locale LANG=pt_BR.UTF-8
 
+# Manter os identificadores do Debian usados pelo APT e pelos drivers.
+# /etc/os-release é originalmente um link para o arquivo do pacote base-files.
+sed '/^PRETTY_NAME=/d; /^VARIANT=/d; /^VARIANT_ID=/d' /usr/lib/os-release > /etc/os-release.robojon
+cat >> /etc/os-release.robojon <<'RELEASE'
+PRETTY_NAME="Robojon Entertainment System"
+VARIANT="Robojon Entertainment System"
+VARIANT_ID=robojon
+RELEASE
+mv -f /etc/os-release.robojon /etc/os-release
+printf '%s\n\n' 'Robojon Entertainment System   /   Debian GNU/Linux 13   /   \l' > /etc/issue
+
+assets=/usr/lib/python3/dist-packages/robojon/assets
+cat >> /etc/lightdm/lightdm-gtk-greeter.conf <<GREETER
+background=$assets/orbita.png
+user-background=false
+default-user-image=$assets/robojon.svg
+round-user-image=false
+theme-name=Adwaita-dark
+clock-format=%H:%M
+GREETER
+
+# O xfdesktop do Debian usa xfce-x.svg quando o monitor ainda não tem
+# uma preferência. Preservar a arte original e a escolha posterior do usuário.
+wallpapers=/usr/share/backgrounds/xfce
+dpkg-divert --local --rename --divert "$wallpapers/xfce-x-original.svg" --add "$wallpapers/xfce-x.svg"
+ln -s "$assets/orbita.png" "$wallpapers/xfce-x.svg"
+
 # Os binários GRUB para os dois firmwares e o suporte a LUKS já estão na
 # raiz. Não usar o repositório APT do DVD oficial nem substituir debian.sources.
 sed -i -e '/^  - sources-/d' -e '/^  - bootloader-config$/d' \

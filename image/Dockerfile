@@ -24,16 +24,19 @@ RUN --mount=type=bind,target=/src \
     cp -r /src/image /tmp/image && sh /tmp/image/setup.sh && \
     cp -r /src/robojon /usr/lib/python3/dist-packages/robojon && \
     chmod -R a+rX /usr/lib/python3/dist-packages/robojon && \
+    test -s /usr/lib/python3/dist-packages/robojon/assets/robojon.svg && \
+    test -s /usr/share/backgrounds/xfce/xfce-x.svg && \
     python3 -I -c 'from robojon import runtime, orbita; assert runtime.games()[0].available'
 
 FROM tools AS mastering
 COPY image/grub.cfg /iso/boot/grub/grub.cfg
+# O live-config só cria o hostname pedido no GRUB se não herdar o do contêiner.
 RUN --mount=type=bind,from=desktop,target=/rootfs \
     set -eu; mkdir /iso/live; \
     cp /rootfs/boot/vmlinuz-* /iso/live/vmlinuz; \
     cp /rootfs/boot/initrd.img-* /iso/live/initrd.img; \
     mksquashfs /rootfs /iso/live/filesystem.squashfs -noappend -comp zstd -Xcompression-level 4 \
-        -processors 4 -no-progress -e .dockerenv; \
+        -processors 4 -no-progress -e .dockerenv etc/hostname etc/hosts; \
     grub-script-check /iso/boot/grub/grub.cfg; \
     grub-mkrescue -o /Robojon-Entertainment-System.iso /iso -volid ROBOJON
 

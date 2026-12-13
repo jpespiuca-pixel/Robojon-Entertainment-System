@@ -79,7 +79,7 @@ class RuntimeTests(unittest.TestCase):
 
     def test_settings_robust_and_persistent(self):
         path = self.config / "settings.json"
-        for data in ["", "[]", '{"profile": [], "hud": "yes", "scaling": 1}']:
+        for data in ["", "[]", '{"profile": [], "hud": "yes", "scaling": 1, "theme": [], "sounds": "on"}']:
             path.write_text(data)
             self.assertEqual(rt.load_settings(), rt.Settings())
         custom = rt.Settings("low", True, True)

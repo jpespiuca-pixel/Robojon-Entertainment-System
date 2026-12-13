@@ -1,6 +1,8 @@
 name: Gerar ISO do Robojon
 on:
   workflow_dispatch:
+  push:
+    tags: ['v*']
 
 permissions:
   contents: read
@@ -22,7 +24,7 @@ jobs:
           cd build
           sha256sum -c Robojon-Entertainment-System.iso.sha256
       - name: Testar o boot e o jogo sem disco gravável
-        run: make smoke smoke-uefi EXTRA="--play --timeout 600"
+        run: make -j2 smoke smoke-uefi EXTRA="--play --timeout 600"
       - name: Guardar logs e capturas
         if: always()
         uses: actions/upload-artifact@v4
@@ -39,3 +41,26 @@ jobs:
           compression-level: 0
           retention-days: 7
           if-no-files-found: error
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: iso
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: Robojon-Entertainment-System
+          path: build
+      - name: Anexar imagem testada ao rascunho da versão
+        env:
+          GH_TOKEN: ${{ github.token }}
+        working-directory: build
+        shell: bash
+        run: |
+          sha256sum -c Robojon-Entertainment-System.iso.sha256
+          gh release view "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --json isDraft --jq .isDraft | grep -qx true
+          gh release upload "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" \
+            Robojon-Entertainment-System.iso Robojon-Entertainment-System.iso.sha256

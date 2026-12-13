@@ -18,6 +18,7 @@ except ImportError:
 from . import runtime as rt
 from .ui import SIZE, View
 from . import system
+from .sound import Chimes
 
 
 def library(windowed):
@@ -38,6 +39,7 @@ def library(windowed):
 class Menu:
     def __init__(self, windowed):
         self.windowed = windowed
+        self.chimes = Chimes()
         self.games = library(windowed)
         self.settings = rt.load_settings()
         self.hw = rt.detect()
@@ -53,8 +55,8 @@ class Menu:
             system_menu.insert(0, "install")
         elif not self.live and Path("/usr/local/bin/robojon").exists():
             system_menu.insert(0, "update")
-        home = ["performance", "devices", "refresh", "terminal", "desktop", "power"]
-        self.pages = [[], performance, services, system_menu, home]
+        home = ["performance", "devices", "look", "refresh", "terminal", "desktop", "power"]
+        self.pages = [[], performance, services, system_menu, home, ["theme", "sounds"]]
         self.confirm = None
         self.network = ""
         self.volume = None
@@ -113,6 +115,7 @@ class Menu:
         self.area = pg.Rect((0, 0), SIZE).fit(self.display.get_rect())
         self.display.fill((4, 8, 22))
         self.view = View()
+        pg.display.set_icon(self.view.mascot)
         self.dirty = True
 
     def render(self):
@@ -123,8 +126,8 @@ class Menu:
 
     def setting(self, direction=1, confirmed=False):
         key = self.options[self.row]
-        if key in ("performance", "devices", "power"):
-            self.change_tab({"performance": 1, "devices": 2, "power": 3}[key])
+        if key in ("performance", "devices", "power", "look"):
+            self.change_tab({"performance": 1, "devices": 2, "power": 3, "look": 5}[key])
         elif key in ("install", "shutdown", "reboot", "suspend", "update") and not confirmed:
             self.confirm = key
         elif key == "volume":
@@ -149,7 +152,10 @@ class Menu:
             self.view.backdrop.cache_clear()
             self.message = "Biblioteca atualizada."
         else:
-            if key == "profile":
+            if key == "theme":
+                i = rt.THEMES.index(self.settings.theme)
+                self.settings.theme = rt.THEMES[(i+direction) % len(rt.THEMES)]
+            elif key == "profile":
                 i = rt.PROFILES.index(self.settings.profile)
                 self.settings.profile = rt.PROFILES[(i + direction) % len(rt.PROFILES)]
             else:
@@ -165,6 +171,7 @@ class Menu:
         if not game.available:
             self.message = game.hint
             return
+        self.chimes.close()
         if game.kind != "native":
             self.external.append(rt.launch(game, self.settings, self.hw))
             pg.display.iconify()
@@ -185,6 +192,7 @@ class Menu:
 
     def act(self, action, value=None):
         self.dirty, self.message = True, ""
+        previous = (self.tab, self.index, self.row)
         try:
             if self.confirm:
                 self.confirm = None
@@ -202,8 +210,8 @@ class Menu:
             elif action == "back":
                 if value == "pad" and not self.tab:
                     self.index = 0
-                elif self.tab in (1, 2, 3):
-                    focus = {1: 0, 2: 1, 3: 5}[self.tab]
+                elif self.tab in (1, 2, 3, 5):
+                    focus = self.pages[4].index({1: "performance", 2: "devices", 3: "power", 5: "look"}[self.tab])
                     self.change_tab(4)
                     self.row = focus
                 elif self.tab:
@@ -215,6 +223,9 @@ class Menu:
                     self.play()
                 else:
                     self.index = value
+            elif action == "palette" and self.tab == 5:
+                self.row = 0
+                self.setting(value - rt.THEMES.index(self.settings.theme))
             elif action == "setting":
                 self.row = value
                 self.setting()
@@ -226,8 +237,16 @@ class Menu:
                     self.index = (self.index + step) % len(self.games)
                 elif action in ("up", "down"):
                     self.row = (self.row + step) % len(self.options)
-                elif self.options[self.row] in ("profile", "hud", "scaling", "volume"):
+                elif self.options[self.row] in ("profile", "hud", "scaling", "volume", "theme", "sounds"):
                     self.setting(step)
+            if not self.settings.sounds:
+                self.chimes.close()
+            elif action == "back":
+                self.chimes.play("back")
+            elif action in ("go", "setting") and previous[0]:
+                self.chimes.play("select" if previous[0] != 5 else "hello")
+            elif previous != (self.tab, self.index, self.row) or self.tab == 5:
+                self.chimes.play("move")
         except (OSError, ValueError) as error:
             self.message = f"Não foi possível concluir. {error}"
 
@@ -309,6 +328,8 @@ class Menu:
     def loop(self):
         self.open_display()
         self.render()
+        if self.settings.sounds:
+            self.chimes.play("hello")
         if os.getenv("XDG_RUNTIME_DIR") and Path("/run/live/medium").is_dir():
             try:
                 (Path(os.environ["XDG_RUNTIME_DIR"]) / "robojon-ready").touch()
