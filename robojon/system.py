@@ -10,6 +10,7 @@ _SUPPLIES = Path("/sys/class/power_supply")
 _SINK = "@DEFAULT_AUDIO_SINK@"
 _TOOLS = {
     "terminal": ("xfce4-terminal",),
+    "wifi": ("xfce4-terminal", "--execute", "nmtui", "connect"),
     "network": ("nm-connection-editor",),
     "bluetooth": ("blueman-manager",),
     "audio": ("pavucontrol",),

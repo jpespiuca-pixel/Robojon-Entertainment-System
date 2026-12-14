@@ -173,7 +173,7 @@ class MenuTests(unittest.TestCase):
             self.assertEqual(menu.volume, 35)
             menu.act("back")
             self.assertEqual(menu.options[menu.row], "devices")
-            menu.act("tab")
+            menu.act("previous")
             self.assertEqual(menu.tab, 0)
 
     def test_steam_shortcut_visible_and_keeps_selection(self):

@@ -47,18 +47,18 @@ echo 'GRUB_DISTRIBUTOR="Robojon Entertainment System"' > /etc/default/grub.d/rob
 
 # Cópia normalizada para que os arquivos de origem possam ter umask 077.
 install -m 755 /tmp/image/robojon-nvidia /usr/local/bin/
-install -m 644 /tmp/image/robojon.desktop /usr/share/applications/
-install -m 644 /tmp/image/robojon.desktop /etc/xdg/autostart/
+install -m 644 /tmp/image/robojon.desktop /tmp/image/robojon-panel.desktop /usr/share/applications/
+install -m 644 /tmp/image/robojon.desktop /tmp/image/robojon-panel.desktop /etc/xdg/autostart/
 install -m 644 /tmp/image/robojon-ready.* /etc/systemd/system/
 systemctl enable robojon-ready.path lightdm NetworkManager
 printf '%s\n' '#!/bin/sh' 'exec /usr/bin/python3 -I -m robojon "$@"' > /usr/local/bin/robojon
 printf '%s\n' '#!/bin/sh' 'exec /usr/bin/python3 -I -m robojon.runtime run "$@"' > /usr/local/bin/robojon-run
-chmod 755 /usr/local/bin/robojon /usr/local/bin/robojon-run
+printf '%s\n' '#!/bin/sh' 'exec /usr/bin/python3 -I -m robojon.panel "$@"' > /usr/local/bin/robojon-panel
+chmod 755 /usr/local/bin/robojon /usr/local/bin/robojon-run /usr/local/bin/robojon-panel
 
 # Assegurar os módulos live mesmo se o kernel tiver sido configurado primeiro.
 update-initramfs -u -k all
 lsinitramfs /boot/initrd.img-* | grep '^scripts/live$'
-rm -rf /tmp/image
 
 # A memória da zram é alocada sob demanda. Não reservar metade da RAM física.
 cat >/etc/systemd/zram-generator.conf <<'ZRAM'
@@ -68,14 +68,18 @@ compression-algorithm = zstd
 swap-priority = 100
 ZRAM
 
-# A sessão de jogos não precisa de um compositor X11 adicional.
+# A sessão X11 mantém o gerenciador de janelas e o papel de parede.
+# O painel Robojon é iniciado uma única vez pelo autostart do XDG.
 config=/etc/skel/.config/xfce4/xfconf/xfce-perchannel-xml
 mkdir -p "$config"
-cat >"$config/xfwm4.xml" <<'XML'
-<?xml version="1.0" encoding="UTF-8"?>
-<channel name="xfwm4" version="1.0">
-  <property name="general" type="empty">
-    <property name="use_compositing" type="bool" value="false"/>
-  </property>
-</channel>
-XML
+install -m 644 /tmp/image/xfce/*.xml "$config/"
+sed -i '/^\[Desktop Entry\]/a Hidden=true' /etc/xdg/autostart/calamares-desktop-icon.desktop
+
+# Conservar os atalhos de janela e terminal. Alt+F1 e Super+Espaço não
+# dependem mais do menu de aplicativos do xfce4-panel.
+shortcuts=/etc/xdg/xfce4/xfconf/xfce-perchannel-xml/xfce4-keyboard-shortcuts.xml
+sed -i '/value="xfce4-popup-applicationsmenu"/a\
+      <property name="&lt;Super&gt;space" type="string" value="/usr/local/bin/robojon"/>
+s#value="xfce4-popup-applicationsmenu"#value="/usr/local/bin/robojon"#' "$shortcuts"
+grep -q 'name="&lt;Super&gt;space"' "$shortcuts"
+rm -rf /tmp/image

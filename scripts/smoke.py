@@ -43,50 +43,88 @@ def key(monitor, *codes):
     }})
 
 
-def frame_matches(ppm, game):
-    """Reconhece o botão e, no menu, o destaque da aba Jogos na sessão live."""
+def frame_matches(ppm, game=False, *, tab="games"):
+    """Confere os elementos da sessão live, descontando as barras da tela."""
     with ppm.open("rb") as stream:
         if stream.readline().strip() != b"P6":
             raise RuntimeError("Captura PPM inválida")
         width, height = map(int, stream.readline().split())
-        stream.readline()
+        if stream.readline().strip() != b"255":
+            raise RuntimeError("Captura PPM fora do formato RGB de 8 bits")
         pixels = stream.read()
+    if len(pixels) != width * height * 3:
+        raise RuntimeError("Captura PPM incompleta")
     scale = min(width / 1440, height / 810)
     x0, y0 = (width-1440*scale)/2, (height-810*scale)/2
-    region = (90, 540, 520, 600) if game else (110, 413, 226, 456)
-    hits = 0
-    for y in range(region[1], region[3], 4):
-        for x in range(region[0], region[2], 4):
-            offset = 3 * (int(y0+y*scale)*width + int(x0+x*scale))
-            r, g, b = pixels[offset:offset+3]
-            if g > 220 and b > 225 and (r < 130 if game else r > 230):
-                hits += 1
+
+    def hits(xs, ys, color):
+        count = 0
+        for y in ys:
+            for x in xs:
+                offset = 3 * (int(y0+y*scale)*width + int(x0+x*scale))
+                if color(*pixels[offset:offset+3]):
+                    count += 1
+        return count
+
+    def cyan(r, g, b):
+        return r < 165 and g > 185 and b > 190
+
+    def white(r, g, b):
+        return r > 230 and g > 220 and b > 225
+
     if game:
-        return hits > 800
-    if hits <= 160:
+        title = hits(range(82, 510, 4), range(132, 210, 4), white)
+        button = hits(range(90, 520, 4), range(540, 600, 4),
+                      lambda r, g, b: r < 130 and g > 220 and b > 225)
+        return title > 240 and button > 800
+
+    # Uma janela clara ou o fundo do Xfce podem coincidir com uma região.
+    # Exija um único sublinhado ativo e o controle característico da tela.
+    active = {name for name, x in (("games", 360), ("system", 490), ("desktop", 660))
+              if hits(range(x, x + 60, 3), range(86, 90), cyan) >= 20}
+    if tab == "minimized":
+        # O terminal da ISO tem fundo preto sobre o papel de parede.
+        # Não aceitar uma tela vazia na troca de janela do SDL.
+        xs, ys = range(0, 1440, 16), range(0, 810, 16)
+        return (not active and hits(xs, ys, lambda r, g, b: max(r, g, b) < 8) > 200
+                and hits(xs, ys, lambda r, g, b: max(r, g, b) - min(r, g, b) > 40) > 25)
+    if active != {tab}:
         return False
-    # O botão branco sozinho também pode aparecer em uma janela do Xfce.
-    cyan = 0
-    for y in range(86, 90):
-        for x in range(360, 420, 3):
-            offset = 3 * (int(y0+y*scale)*width + int(x0+x*scale))
-            r, g, b = pixels[offset:offset+3]
-            if r < 165 and g > 185 and b > 190:
-                cyan += 1
-    return cyan >= 20
+    if tab == "system":
+        return hits(range(350, 580, 6), range(236, 274, 4),
+                    lambda r, g, b: g > 180 and b > 190) >= 180
+    if tab == "desktop":
+        return hits(range(79, 84), range(270, 360, 3), cyan) >= 24
+    return hits(range(110, 226, 4), range(413, 456, 4), white) > 160
 
 
-def check_frame(monitor, tmp, capture, game):
+def check_frame(monitor, tmp, capture, game=False, *, tab="games"):
     ppm = tmp / "frame.ppm"
     deadline = time.monotonic() + 90
+    previous = False
     while time.monotonic() < deadline:
         screenshot(monitor, ppm)
-        if frame_matches(ppm, game):
+        matches = frame_matches(ppm, game, tab=tab)
+        if matches and previous:
             screenshot(monitor, capture)
             return
+        previous = matches
         time.sleep(1)
     screenshot(monitor, capture)
     raise SystemExit(f"Tela inesperada. Confira {capture}.")
+
+
+def check_desktop(monitor, tmp, out):
+    key(monitor, "tab")
+    check_frame(monitor, tmp, out / "uefi-sistema.png", tab="system")
+    key(monitor, "d")
+    check_frame(monitor, tmp, out / "uefi-desktop.png", tab="desktop")
+    key(monitor, "ctrl", "alt", "t")
+    # O Xfce pode levar alguns segundos para desenhar a janela no TCG.
+    # A saída do painel é automática. O conteúdo do terminal requer revisão.
+    time.sleep(25)
+    check_frame(monitor, tmp, out / "uefi-terminal.png", tab="minimized")
+    print("Sistema e Apps abriram. Confira visualmente a captura do terminal.")
 
 
 def boot(iso, out, uefi, timeout, tmp, play, installer):
@@ -115,7 +153,7 @@ def boot(iso, out, uefi, timeout, tmp, play, installer):
     with subprocess.Popen(cmd) as vm:
         try:
             deadline = time.monotonic() + timeout
-            probe = time.monotonic() + 30
+            probe = time.monotonic() + min(30, timeout / 2)
             with serial.open("rb") as log:
                 tail = b""
                 while time.monotonic() < deadline:
@@ -133,7 +171,7 @@ def boot(iso, out, uefi, timeout, tmp, play, installer):
                         if frame_matches(frame, False):
                             print("Menu detectado pela tela antes do sinal serial.")
                             break
-                        probe = time.monotonic() + 10
+                        probe = time.monotonic() + 5
                     time.sleep(0.5)
                 else:
                     screenshot(monitor, capture)
@@ -146,10 +184,7 @@ def boot(iso, out, uefi, timeout, tmp, play, installer):
                 check_frame(monitor, tmp, out / f"{mode}-volta.png", False)
                 print("Órbita abriu e o menu voltou.")
             if uefi and play:
-                key(monitor, "ctrl", "alt", "t")
-                time.sleep(25)
-                screenshot(monitor, out / "uefi-terminal.png")
-                print("Confira visualmente a captura do terminal.")
+                check_desktop(monitor, tmp, out)
             if installer:
                 # Somente o leitor de CD virtual está ligado. Capturar a tela
                 # de boas-vindas sem interagir com o particionador.
@@ -175,11 +210,14 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("iso", type=Path)
     parser.add_argument("--out", type=Path, default=Path("out"))
-    parser.add_argument("--play", action="store_true", help="Abrir Órbita e voltar ao menu")
+    parser.add_argument("--play", action="store_true",
+                        help="Abrir Órbita e voltar ao menu. No UEFI, testar também Sistema, Apps e Terminal.")
     parser.add_argument("--installer", action="store_true", help="Capturar a abertura do instalador")
     parser.add_argument("--uefi", action="store_true")
     parser.add_argument("--timeout", type=int, default=360, help="limite em segundos")
     args = parser.parse_args()
+    if args.uefi and args.play and args.installer:
+        parser.error("No UEFI, execute --installer separadamente de --play, que termina no terminal.")
     if not args.iso.is_file() or args.timeout < 1:
         parser.error("Informe uma ISO existente e um tempo limite positivo.")
     with tempfile.TemporaryDirectory() as tmp:

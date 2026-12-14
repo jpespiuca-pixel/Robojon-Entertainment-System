@@ -1,8 +1,8 @@
 # Robojon Entertainment System
 
-**Versão experimental 0.1.1** · [Releases do projeto](https://github.com/jpespiuca-pixel/Robojon-Entertainment-System/releases)
+**Versão experimental 0.2.0** · [Releases do projeto](https://github.com/jpespiuca-pixel/Robojon-Entertainment-System/releases)
 
-Distribuição Linux para jogar no PC com controle, teclado ou mouse. Usa Debian 13 x86-64, kernel Linux da série 6.12, Xfce e uma interface de tela cheia em português. A sessão começa em **Jogos**. Entre em **Sistema** quando precisar ajustar o computador ou abrir a área de trabalho.
+Distribuição Linux para jogar no PC com controle, teclado ou mouse. Usa Debian 13 x86-64, kernel Linux da série 6.12, Xfce e uma interface de tela cheia em português. A sessão começa em **Jogos**. Em **Sistema**, confira o perfil de desempenho, o som, a conexão e o armazenamento. Entre em **Apps** para abrir os programas instalados ou ver as janelas.
 
 ![Tela inicial com controle PlayStation simulado](docs/menu.png)
 
@@ -29,6 +29,18 @@ O modo live grava em memória e perde dados ao reiniciar. Use-o para experimenta
 
 Faça backup antes de particionar. Abra **Sistema → Energia e manutenção → Instalar no disco** e confirme para abrir o Calamares. O instalador exibe a marca Debian e copia o sistema Robojon da imagem. Reserve pelo menos 15 GiB para o sistema e espaço adicional para os jogos. Confira o disco e as partições antes de aplicar qualquer mudança. Evite usar esta versão experimental em um disco com dados importantes. A instalação completa e a atualização do bootloader em disco precisam de validação adicional.
 
+## Área de trabalho do Robojon
+
+A aba **Sistema** mostra o que está ativo no PC. Os cartões de rede, volume, controles e armazenamento levam aos respectivos ajustes. A arte de Órbita acompanha o mascote e muda de destaque com o tema escolhido.
+
+![Sistema com a HUD do Robojon](docs/sistema.png)
+
+Em **Apps**, use o direcional para escolher um aplicativo e confirme com A, × ou Enter. A grade lê os atalhos do Linux, com os nomes e ícones disponíveis. Os aplicativos instalados posteriormente aparecem ao reabrir a aba. Em **Ver janelas**, a barra inferior do Robojon reúne atalhos e tarefas abertas. Clique na marca para voltar aos aplicativos ou no controle para voltar aos jogos.
+
+![Grade de aplicativos da imagem Debian](docs/apps.png)
+
+A barra foi criada para o Robojon com GTK e libwnck. A sessão usa os serviços e o gerenciador de janelas do Xfce. A barra substitui os painéis tradicionais e deixa o papel de parede livre de ícones. Na área de trabalho, alguns aplicativos e diálogos ainda precisam de teclado ou mouse.
+
 ## Controles
 
 O atalho **Steam** fica no topo da tela em todas as abas. Pressione **Y** no Xbox, **△** no PlayStation ou **S** no teclado para abrir o Big Picture sem procurar a capa. Para abrir uma linha de comando, clique em **Terminal**, pressione **Ctrl+Alt+T** ou escolha **Sistema → Terminal** com o controle. O painel minimiza enquanto o terminal abre. Use Alt+Tab para voltar.
@@ -40,13 +52,15 @@ O atalho **Steam** fica no topo da tela em todas as abas. Pressione **Y** no Xbo
 | Abrir Steam | S | Y | △ |
 | Abrir terminal | Ctrl+Alt+T | Sistema → Terminal | Sistema → Terminal |
 | Fixar ou remover favorito | F | X | □ |
-| Alternar Jogos e Sistema | Tab | LB ou RB | L1 ou R1 |
+| Alternar Jogos, Sistema e Apps | Tab ou Shift+Tab | LB ou RB | L1 ou R1 |
+| Ir direto para Apps a partir de Jogos | D | LB | L1 |
+| Mostrar janelas a partir de Apps | F | X | □ |
 | Voltar ao nível anterior | Esc | B | ○ |
 | Alterar volume ou perfil | ← e → | Esquerda e direita | Esquerda e direita |
 
 Conecte o controle por USB ou use **Sistema → Dispositivos → Bluetooth** para abrir o pareamento. O menu usa os mapeamentos do SDL2 e troca as dicas de botões ao reconhecer um controle PlayStation. Controles genéricos podem usar outra numeração. A compatibilidade dentro de cada jogo depende dele ou do Steam Input. Na tela inicial, B ou ○ seleciona o primeiro jogo. Esc no teclado abre o desktop.
 
-Os favoritos aparecem primeiro. Com o mouse, selecione a capa e clique em **Jogar**, ou clique mais uma vez na capa selecionada. Para reabrir o painel no Xfce, procure **Robojon Entertainment System** no menu Jogos ou execute `robojon`.
+Os favoritos aparecem primeiro. Com o mouse, selecione a capa e clique em **Jogar**, ou clique mais uma vez na capa selecionada. Para reabrir o menu a partir da área de trabalho, use **Super+Espaço**, **Alt+F1** ou `robojon`. A tecla Super costuma ter o símbolo do Windows. Use `robojon --desktop` para os aplicativos e `robojon --system` para a tela de ajustes.
 
 ### Personalize o Robojon
 
@@ -75,7 +89,7 @@ O sistema configura memória compactada zram sob demanda, até metade da RAM ou 
 
 ## Compilação
 
-No GitHub, depois de enviar o projeto para a branch padrão, abra **Actions → Gerar ISO do Robojon → Run workflow**. Após os testes, baixe e extraia o artefato `Robojon-Entertainment-System`. O artefato de teste expira em sete dias. Para preparar uma versão, crie um rascunho no GitHub e envie a tag correspondente (por exemplo, `v0.1.1`). O fluxo da tag anexa a ISO e o SHA-256 ao rascunho após os testes. A publicação é manual.
+No GitHub, depois de enviar o projeto para a branch padrão, abra **Actions → Gerar ISO do Robojon → Run workflow**. Após os testes, baixe e extraia o artefato `Robojon-Entertainment-System`. O artefato de teste expira em sete dias. Para preparar uma versão, crie um rascunho no GitHub e envie a tag correspondente (por exemplo, `v0.2.0`). O fluxo da tag anexa a ISO e o SHA-256 ao rascunho após os testes. A publicação é manual.
 
 Para compilar localmente, use Linux x86-64 com Docker Engine e BuildKit, Make, sha256sum e conexão aos repositórios Debian e Docker Hub. Planeje 20 GiB de espaço livre, ou 45 GiB com o driver de armazenamento VFS. A construção não requer acesso privilegiado a discos nem a dispositivos de loop. Execute na raiz do repositório.
 
@@ -96,7 +110,7 @@ make test
 make run
 ```
 
-Após compilar a imagem, os testes abaixo iniciam VMs QEMU com CPU emulada, sem rede e sem disco gravável. Conferem o botão de jogar e a aba Jogos na tela. O sinal da porta serial antecipa a verificação. Se ele não chegar, o teste procura esses elementos diretamente na tela. Com `--play`, o QEMU envia Enter e Esc para conferir o jogo e o retorno ao painel. No BIOS, esse modo também captura a abertura do instalador para revisão visual, sem interagir com partições. No UEFI, registra a tela após Ctrl+Alt+T. Consulte `build/qa/` para as telas e logs.
+Após compilar a imagem, os testes abaixo iniciam VMs QEMU com CPU emulada, sem rede e sem disco gravável. Conferem o botão de jogar e a aba Jogos na tela. O sinal da porta serial antecipa a verificação. Se ele não chegar, o teste procura esses elementos diretamente na tela. Com `--play`, o QEMU envia Enter e Esc para conferir o jogo e o retorno ao painel. No BIOS, esse modo também captura a abertura do instalador para revisão visual, sem interagir com partições. No UEFI, verifica as abas Sistema e Apps e registra a tela após Ctrl+Alt+T. Consulte `build/qa/` para as telas e logs.
 
 ```sh
 make smoke EXTRA="--play --timeout 520"

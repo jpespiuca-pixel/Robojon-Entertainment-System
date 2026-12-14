@@ -19,7 +19,15 @@ RUN apt-get -o Acquire::Retries=4 update && DEBIAN_FRONTEND=noninteractive \
         systemd-zram-generator wireplumber bash-completion xinput && \
     rm -rf /var/lib/apt/lists/*
 
-FROM console AS desktop
+FROM console AS panel
+RUN apt-get -o Acquire::Retries=4 update && DEBIAN_FRONTEND=noninteractive \
+    apt-get -o Acquire::Retries=4 install -y --no-install-recommends \
+        python3-gi python3-gi-cairo gir1.2-gtk-3.0 gir1.2-wnck-3.0 librsvg2-common \
+        mousepad xfce4-taskmanager ristretto && \
+    rm -rf /var/lib/apt/lists/* && \
+    python3 -I -c 'import gi; gi.require_version("Gtk", "3.0"); gi.require_version("Wnck", "3.0")'
+
+FROM panel AS desktop
 RUN --mount=type=bind,target=/src \
     cp -r /src/image /tmp/image && sh /tmp/image/setup.sh && \
     cp -r /src/robojon /usr/lib/python3/dist-packages/robojon && \

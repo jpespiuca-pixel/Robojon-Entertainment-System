@@ -4,6 +4,7 @@ from datetime import datetime
 from functools import lru_cache
 from pathlib import Path
 import platform
+from io import BytesIO
 
 import pygame as pg
 
@@ -23,7 +24,34 @@ DARK = (8, 14, 35)
 ASSETS = Path(__file__).with_name("assets")
 PROFILES = {"auto": "Automático", "low": "Leve", "balanced": "Equilibrado",
             "performance": "Desempenho"}
-TABS = ("Jogos", "Desempenho", "Dispositivos", "Energia e manutenção", "Sistema", "Personalizar")
+TABS = ("Jogos", "Desempenho", "Dispositivos", "Energia e manutenção", "Sistema", "Personalizar", "Aplicativos")
+
+
+COLUMNS = 5
+PAGE_SIZE = 3 * COLUMNS
+
+# Ícones do painel desenhados em uma mesma grade de 24 pontos.
+SYMBOLS = {
+    "performance": "M3 18a10 10 0 1 1 18 0H3M12 14l5-6M6 10l1 1M12 5v2",
+    "devices": "M7 6h10q3 0 4 6l1 5q0 4-4 1l-3-3H9l-3 3q-4 3-4-1l1-5q1-6 4-6ZM6 11h4M8 9v4M15 12h.2M18 10h.2",
+    "look": "M4 7h4m5 0h7M4 17h8m5 0h3M13 7a2.5 2.5 0 1 1-5 0 2.5 2.5 0 1 1 5 0M17 17a2.5 2.5 0 1 1-5 0 2.5 2.5 0 1 1 5 0",
+    "refresh": "M20 9a8 8 0 0 0-14-3L3 9m0-5v5h5m-4 6a8 8 0 0 0 14 3l3-3m0 5v-5h-5",
+    "terminal": "M3 4h18v16H3ZM7 9l3 3-3 3m6 0h4",
+    "desktop": "M3 4h18v13H3ZM12 17v3M8 21h8",
+    "power": "M12 2v10M6 5a9 9 0 1 0 12 0",
+    "network": "M2 8q10-9 20 0M5 12q7-6 14 0M9 16q3-3 6 0M12 19v1",
+    "volume": "M3 9h4l5-5v16l-5-5H3ZM16 8q4 4 0 8M19 5q6 7 0 14",
+    "storage": "M3 15l3-11h12l3 11v5H3ZM3 14h18M6 17h1m3 0h1",
+}
+
+
+@lru_cache(maxsize=64)
+def symbol(key, color):
+    stroke = "#%02x%02x%02x" % color
+    svg = (f'<svg xmlns="http://www.w3.org/2000/svg" width="56" height="56" viewBox="0 0 24 24">'
+           f'<path fill="none" stroke="{stroke}" stroke-width="1.9" stroke-linecap="round" '
+           f'stroke-linejoin="round" d="{SYMBOLS[key]}"/></svg>')
+    return pg.transform.smoothscale(pg.image.load(BytesIO(svg.encode()), "symbol.svg"), (28, 28))
 
 
 @lru_cache(maxsize=32)
@@ -56,6 +84,15 @@ class View:
         self.mascot = pg.image.load(ASSETS / "robojon.svg").convert_alpha()
         self.mark = pg.transform.smoothscale(self.mascot, (74, 74))
         self.space = pg.image.load(ASSETS / "orbita.png").convert()
+        self.orbit = pg.transform.smoothscale(self.mascot, (198, 198))
+        self.banner = pg.transform.smoothscale(self.space, (705, 397)).subsurface((0, 26, 705, 246)).copy().convert_alpha()
+        gradient = pg.Surface(self.banner.get_size(), pg.SRCALPHA)
+        for x in range(705):
+            pg.draw.line(gradient, (20, 38, 83, max(55, 254-int(x*.31))), (x, 0), (x, 245))
+        self.banner.blit(gradient, (0, 0))
+        gradient.fill((0, 0, 0, 0))
+        pg.draw.rect(gradient, WHITE, gradient.get_rect(), border_radius=24)
+        self.banner.blit(gradient, (0, 0), special_flags=pg.BLEND_RGBA_MULT)
         self.shade = pg.Surface(SIZE, pg.SRCALPHA)
         for x in range(SIZE[0]):
             pg.draw.line(self.shade, (*DARK, int(230 * max(0, 1 - x / 1020))), (x, 0), (x, 809))
@@ -87,24 +124,26 @@ class View:
         tile.blit(mask, (0, 0), special_flags=pg.BLEND_RGBA_MULT)
         return tile
 
-    def text(self, text, x, y, size=21, color=WHITE, bold=False, limit=1300, right=False):
+    def text(self, text, x, y, size=21, color=WHITE, bold=False, limit=1300, right=False, centered=False):
         face = font(size, bold)
         text = text.replace("\0", "").replace("\n", " ")[:150]
         while len(text) > 1 and face.size(text)[0] > limit:
             text = text[:-2] + "…"
         glyphs = face.render(text, True, color)
-        return self.canvas.blit(glyphs, (x - glyphs.get_width() if right else x, y))
+        offset = glyphs.get_width() if right else glyphs.get_width()//2 if centered else 0
+        return self.canvas.blit(glyphs, (x - offset, y))
 
     def header(self, app):
         c = self.canvas
         # Símbolo compartilhado entre sessão, painel e área de trabalho.
         c.blit(self.mark, (69, 24))
         self.text("ROBOJON", 150, 45, 27, WHITE, True)
-        for i, name in enumerate(("Jogos", "Sistema")):
-            rect = self.text(name, (356, 484)[i], 48, 22, WHITE if bool(app.tab) == i else DIM, True)
-            if bool(app.tab) == i:
+        active = app.tab if app.tab in (0, 6) else 4
+        for name, x, tab in (("Jogos", 356, 0), ("Sistema", 484, 4), ("Apps", 658, 6)):
+            rect = self.text(name, x, 48, 22, WHITE if active == tab else DIM, True)
+            if active == tab:
                 pg.draw.rect(c, self.accent, (rect.x, 86, rect.w, 4), border_radius=2)
-            self.hits.append((rect.inflate(44, 38), ("tab", 4 if i else 0)))
+            self.hits.append((rect.inflate(44, 38), ("tab", tab)))
         if app.battery is not None:
             self.text(f"{app.battery}%", 832, 51, 18, self.accent, right=True)
         terminal = pg.Rect(861, 37, 159, 50)
@@ -177,17 +216,119 @@ class View:
                       bold=True, limit=211)
             self.hits.append((box, ("game", i)))
 
+    @staticmethod
+    @lru_cache(maxsize=40)
+    def app_icon(path):
+        if not path:
+            return None
+        try:
+            image = pg.image.load(path).convert_alpha()
+            size = image.get_rect().fit(pg.Rect(0, 0, 74, 74)).size
+            return pg.transform.smoothscale(image, size)
+        except (OSError, ValueError, pg.error):
+            return None
+
+    def desktop(self, app):
+        self.text("Aplicativos", 80, 142, 46, bold=True)
+        windows = pg.Rect(1106, 139, 253, 55)
+        pg.draw.rect(self.canvas, (30, 44, 79), windows, border_radius=28)
+        self.symbol("desktop", 1130, 153, self.accent)
+        self.text("Ver janelas", 1174, 154, 20, WHITE, True)
+        self.hits.append((windows, ("windows", None)))
+        count = len(app.applications)
+        if not count:
+            self.text("Nenhum aplicativo encontrado nesta sessão.", 80, 264, 24, DIM)
+            return
+
+        page = app.cursor // PAGE_SIZE
+        start = page * PAGE_SIZE
+        for i, item in enumerate(app.applications[start:start + PAGE_SIZE]):
+            active = start + i == app.cursor
+            box = pg.Rect(80 + (i % COLUMNS)*260, 225 + (i // COLUMNS)*152, 240, 135)
+            pg.draw.rect(self.canvas, (32, 51, 87) if active else (16, 28, 57), box, border_radius=21)
+            pg.draw.rect(self.canvas, self.accent if active else (48, 63, 99),
+                         box, width=4 if active else 1, border_radius=21)
+            icon = self.app_icon(item.icon)
+            center = (box.centerx, box.y+52)
+            if icon:
+                self.canvas.blit(icon, icon.get_rect(center=center))
+            elif item.id == "nm-connection-editor.desktop":
+                wifi = pg.transform.smoothscale(symbol("network", self.accent), (57, 57))
+                self.canvas.blit(wifi, wifi.get_rect(center=center))
+            else:
+                pg.draw.circle(self.canvas, (47, 66, 107), center, 31)
+                letter = item.name[0].upper()
+                self.text(letter, center[0]-font(30, True).size(letter)[0]//2,
+                          center[1]-18, 30, self.accent, True)
+            self.text(item.name, box.centerx, box.y+96, 18, WHITE if active else DIM,
+                      True, limit=211, centered=True)
+            self.hits.append((box, ("app", i+start)))
+
+        pages = (count + PAGE_SIZE - 1) // PAGE_SIZE
+        self.text(app.applications[app.cursor].name, 80, 698, 20, self.accent, True, limit=885)
+        if pages > 1:
+            self.text(f"{page+1} / {pages}", 1261, 696, 19, WHITE, True, centered=True)
+            for x, delta, name in ((1169, -1, "‹"), (1350, 1, "›")):
+                if 0 <= page + delta < pages:
+                    arrow = self.text(name, x, 680, 42, self.accent, centered=True)
+                    self.hits.append((arrow.inflate(32, 8), ("page", delta)))
+
+    def symbol(self, key, x, y, color):
+        self.canvas.blit(symbol(key, color), (x, y))
+
+    def dashboard(self, app):
+        selected = app.options[app.row]
+        effective = rt.effective_profile(app.settings, app.hw)
+        fps = rt.FPS[effective]
+        limit = f"Até {fps} FPS" if fps else "FPS sem limite"
+        details = {
+            "performance": (PROFILES[effective], limit, "Perfil de jogo"),
+            "look": (PALETTES[app.settings.theme][0], "Sons ligados" if app.settings.sounds else "Sons desligados", "Personalização"),
+            "devices": ("Dispositivos", "Áudio, tela e conexões", "Preferências"),
+            "refresh": ("Biblioteca", "Buscar jogos instalados", "Atualização"),
+            "terminal": ("Terminal", "Ctrl + Alt + T", "Atalho"),
+            "desktop": ("Aplicativos", "Abrir a grade de apps", "Área de trabalho"),
+            "power": ("Energia", "Instalação e sessão" if app.live else "Atualizações e sessão", "Manutenção"),
+        }
+        title, detail, caption = details[selected]
+        # O céu é o próprio fundo do jogo, visível através do cartão.
+        rect = pg.Rect(655, 225, 705, 246)
+        self.canvas.blit(self.banner, rect)
+        self.canvas.blit(self.orbit, (1114, 247))
+        self.text(caption.upper(), 693, 266, 17, self.accent, True)
+        self.text(title, 689, 306, 44, WHITE, True, limit=413)
+        self.text(detail, 693, 386, 21, WHITE, limit=400)
+        self.hits.append((rect, ("go", None)))
+        cards = [
+            ("network", "Rede", app.network, "wifi"),
+            ("volume", "Volume", f"{app.volume}%" if app.volume is not None else "Sem saída", "volume"),
+            ("devices", "Controles", (f"{len(app.pads)} conectado" + ("s" if len(app.pads) > 1 else ""))
+             if app.pads else "Nenhum conectado", "bluetooth"),
+            ("storage", "Armazenamento", app.storage, "power"),
+        ]
+        for i, (key, label, value, target) in enumerate(cards):
+            box = pg.Rect(655+361*(i%2), 490+123*(i//2), 344, 105)
+            pg.draw.rect(self.canvas, (17, 29, 58), box, border_radius=20)
+            pg.draw.rect(self.canvas, (45, 60, 95), box, 1, border_radius=20)
+            self.symbol(key, box.x+21, box.y+20, self.accent)
+            self.text(label, box.x+63, box.y+23, 18, DIM, True)
+            self.text(value, box.x+23, box.y+56, 22, WHITE, True, limit=300)
+            self.hits.append((box, ("quick", target)))
+
     def system(self, app):
         if app.tab != 4:
             back = self.text("‹", 80, 132, 56, self.accent)
             self.hits.append((back.inflate(42, 22), ("back", None)))
         self.text(TABS[app.tab], 79 if app.tab == 4 else 125, 142, 46, bold=True)
+        if app.tab == 4:
+            mode = "Sessão live" if app.live else "Robojon"
+            self.text(f"{mode}   /   {__version__}", 1359, 164, 19, DIM, True, right=True)
         labels = {"look": "Personalizar", "theme": "Cor de destaque",
                   "sounds": "Sons do menu", "terminal": "Terminal", "performance": "Desempenho", "devices": "Dispositivos",
                   "power": "Energia e manutenção", "profile": "Perfil de desempenho", "hud": "Métricas do MangoHud",
                   "scaling": "Ampliação FSR", "refresh": "Atualizar biblioteca",
-                  "install": "Instalar no disco…", "desktop": "Área de trabalho",
-                  "volume": "Volume", "network": "Conexões de rede", "bluetooth": "Bluetooth",
+                  "install": "Instalar no disco…", "desktop": "Aplicativos",
+                  "volume": "Volume", "wifi": "Conectar ao Wi-Fi", "network": "Conexões de rede", "bluetooth": "Bluetooth",
                   "display": "Tela e resolução", "audio": "Dispositivos de áudio",
                   "update": "Atualizar pacotes…", "shutdown": "Desligar", "reboot": "Reiniciar",
                   "suspend": "Suspender"}
@@ -197,10 +338,13 @@ class View:
                   "scaling": toggle[app.settings.scaling]}
         values["volume"] = f"−    {app.volume}%    +" if app.volume is not None else "Indisponível"
         for i, key in enumerate(app.options):
-            row = pg.Rect(80, 225 + i*73, 621, 61)
+            row = pg.Rect(80, 225 + i*73, 535 if app.tab == 4 else 621, 61)
             active = i == app.row
-            pg.draw.rect(self.canvas, WHITE if active else (29, 39, 72), row, border_radius=15)
-            self.text(labels[key], row.x + 19, row.y + 18, 21, DARK if active else WHITE, True)
+            focus = self.accent if app.tab == 4 else WHITE
+            pg.draw.rect(self.canvas, focus if active else (25, 37, 68), row, border_radius=16)
+            if app.tab == 4:
+                self.symbol(key, row.x+22, row.y+16, DARK if active else self.accent)
+            self.text(labels[key], row.x + (68 if app.tab == 4 else 19), row.y + 18, 21, DARK if active else WHITE, True)
             self.text(values.get(key, "→"), row.right-19, row.y+18, 20, DARK if active else self.accent, right=True)
             self.hits.append((row, ("setting", i)))
 
@@ -226,19 +370,7 @@ class View:
             self.text("Use ← e → para mudar a cor.", 875, 628, 20, DIM)
             return
         if app.tab == 4:
-            summary = {
-                "performance": ("Perfil " + PROFILES[app.settings.profile].lower(), "Ajuste a taxa de quadros e as métricas."),
-                "look": ("Seu Robojon", "Escolha a cor e os sons do menu."),
-                "devices": ("Conexões e acessórios", "Som, tela, rede e Bluetooth."),
-                "refresh": ("Biblioteca", "Procure jogos instalados e atalhos locais."),
-                "terminal": ("Terminal", "Atalho de teclado   /   Ctrl + Alt + T"),
-                "desktop": ("Área de trabalho", "Abra o Robojon de novo pelo menu Jogos."),
-                "power": ("Sessão live" if app.live else "Sistema", "Gerencie o sistema e a energia."),
-            }
-            title, detail = summary[app.options[app.row]]
-            self.text(title, 770, 254, 28, bold=True)
-            self.text(detail, 770, 314, 20, DIM)
-            self.canvas.blit(self.mascot, (890, 390))
+            self.dashboard(app)
             return
         if app.tab == 2:
             self.text("REDE ATIVA", 770, 243, 17, self.accent, True)
@@ -257,7 +389,7 @@ class View:
             self.text(app.storage, 770, 467, 25, bold=True)
             if app.live:
                 self.text("Na sessão live, os dados são temporários.", 770, 554, 21, DIM)
-            self.text("Abra o Robojon pelo menu Jogos do desktop.", 770, 596, 21, DIM)
+            self.text("Super + Espaço reabre o Robojon.", 770, 596, 21, DIM)
             return
         self.text("ESTE COMPUTADOR", 770, 243, 17, self.accent, True)
         self.text(app.hw.cpu, 770, 282, 22, bold=True, limit=596)
@@ -286,7 +418,10 @@ class View:
             tint = pg.Surface(SIZE, pg.SRCALPHA)
             tint.fill((4, 9, 28, 209))
             self.canvas.blit(tint, (0, 0))
-            self.system(app)
+            if app.tab == 6:
+                self.desktop(app)
+            else:
+                self.system(app)
         else:
             self.library(app)
         self.header(app)
@@ -295,9 +430,13 @@ class View:
         else:
             select, back, fav, switch = "Enter", "Esc", "F", "Tab"
         if app.message:
-            self.text(app.message, 80, 760, 18, self.accent)
+            self.text(app.message, 80, 760, 18, self.accent, limit=1280)
             return self.canvas
-        if app.tab:
+        if app.tab == 6:
+            commands = [(select, "Abrir"), (fav, "Ver janelas"), (switch, "Jogos"), (back, "Voltar")]
+        elif app.tab == 4:
+            commands = [(select, "Selecionar"), (switch, "Apps"), (back, "Jogos")]
+        elif app.tab:
             commands = [(select, "Confirmar" if app.confirm else "Selecionar"),
                         (back, "Cancelar" if app.confirm else "Voltar")]
         else:

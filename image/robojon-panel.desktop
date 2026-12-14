@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Painel Robojon
+Comment=Menu do console, janelas e controles rápidos
+Icon=/usr/lib/python3/dist-packages/robojon/assets/robojon.svg
+Exec=/usr/local/bin/robojon-panel
+Terminal=false
+Categories=System;
+OnlyShowIn=XFCE;

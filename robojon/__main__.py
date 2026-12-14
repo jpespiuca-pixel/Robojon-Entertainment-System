@@ -16,8 +16,8 @@ except ImportError:
     controller = None
 
 from . import runtime as rt
-from .ui import SIZE, View
-from . import system
+from .ui import SIZE, COLUMNS, PAGE_SIZE, View
+from . import apps, session, system
 from .sound import Chimes
 
 
@@ -49,14 +49,16 @@ class Menu:
         if rt.which_tool("gamescope"):
             performance.append("scaling")
 
-        services = ["volume", "audio", "display", "network", "bluetooth"]
+        services = ["volume", "audio", "display", "wifi", "network", "bluetooth"]
         system_menu = ["suspend", "reboot", "shutdown"]
         if self.live and shutil.which("calamares-install-debian"):
             system_menu.insert(0, "install")
         elif not self.live and Path("/usr/local/bin/robojon").exists():
             system_menu.insert(0, "update")
         home = ["performance", "devices", "look", "refresh", "terminal", "desktop", "power"]
-        self.pages = [[], performance, services, system_menu, home, ["theme", "sounds"]]
+        self.pages = [[], performance, services, system_menu, home, ["theme", "sounds"], []]
+        self.applications = []
+        self.cursor = 0
         self.confirm = None
         self.network = ""
         self.volume = None
@@ -83,11 +85,15 @@ class Menu:
     def change_tab(self, index):
         self.tab = index
         self.row = 0
-        if self.tab == 2:
+        if self.tab == 6:
+            self.applications = apps.list_apps()
+            self.cursor = 0
+            self.view.app_icon.cache_clear()
+        if self.tab in (2, 4):
             self.volume = system.volume()
             self.network = system.network()
             self.battery = system.battery()
-        if self.tab == 3:
+        if self.tab in (3, 4):
             self.storage = system.storage()
 
     def favorite(self):
@@ -136,11 +142,11 @@ class Menu:
                 self.message = "Nenhuma saída de áudio disponível."
         elif key in ("shutdown", "reboot", "suspend"):
             self.external.append(system.power(key))
-        elif key in ("terminal", "audio", "display", "network", "bluetooth", "update"):
+        elif key in ("terminal", "audio", "display", "wifi", "network", "bluetooth", "update"):
             self.external.append(system.tool(key))
             pg.display.iconify()
         elif key == "desktop":
-            self.running = False
+            self.change_tab(6)
         elif key == "install":
             subprocess.Popen(["calamares-install-debian"])
             self.running = False
@@ -165,6 +171,23 @@ class Menu:
             except OSError:
                 self.settings = rt.load_settings()
                 raise
+
+    def desktop(self, action, value):
+        count = len(self.applications)
+        if action in ("favorite", "windows"):
+            pg.display.iconify()
+        elif action in ("go", "app") and count:
+            if action == "app":
+                self.cursor = value
+            apps.launch(self.applications[self.cursor])
+            pg.display.iconify()
+        elif count and action in ("left", "right", "up", "down", "page"):
+            step = {"left": -1, "right": 1, "up": -COLUMNS, "down": COLUMNS,
+                    "page": (value or 0) * PAGE_SIZE}[action]
+            if action in ("left", "right"):
+                self.cursor = (self.cursor + step) % count
+            else:
+                self.cursor = min(count - 1, max(0, self.cursor + step))
 
     def play(self, game=None):
         game = game or self.games[self.index]
@@ -192,7 +215,7 @@ class Menu:
 
     def act(self, action, value=None):
         self.dirty, self.message = True, ""
-        previous = (self.tab, self.index, self.row)
+        previous = (self.tab, self.index, self.row, self.cursor)
         try:
             if self.confirm:
                 self.confirm = None
@@ -205,8 +228,17 @@ class Menu:
                 self.play(next(g for g in self.games if g.id == "steam"))
             elif action == "favorite" and not self.tab:
                 self.favorite()
+            elif action == "quick":
+                self.change_tab(3 if value == "power" else 2)
+                if value != "power":
+                    self.row = self.options.index(value)
+            elif action == "apps":
+                self.change_tab(6)
             elif action in ("tab", "previous"):
-                self.change_tab((0 if self.tab else 4) if value is None else value)
+                cycle = (0, 4, 6)
+                current = self.tab if self.tab in cycle else 4
+                target = cycle[(cycle.index(current) + (1 if action == "tab" else -1)) % len(cycle)]
+                self.change_tab(target if value is None else value)
             elif action == "back":
                 if value == "pad" and not self.tab:
                     self.index = 0
@@ -218,6 +250,8 @@ class Menu:
                     self.change_tab(0)
                 else:
                     self.running = False
+            elif self.tab == 6:
+                self.desktop(action, value)
             elif action == "game":
                 if self.index == value:
                     self.play()
@@ -245,7 +279,7 @@ class Menu:
                 self.chimes.play("back")
             elif action in ("go", "setting") and previous[0]:
                 self.chimes.play("select" if previous[0] != 5 else "hello")
-            elif previous != (self.tab, self.index, self.row) or self.tab == 5:
+            elif previous != (self.tab, self.index, self.row, self.cursor) or self.tab == 5:
                 self.chimes.play("move")
         except (OSError, ValueError) as error:
             self.message = f"Não foi possível concluir. {error}"
@@ -264,7 +298,7 @@ class Menu:
                 return
             action = {pg.K_LEFT: "left", pg.K_RIGHT: "right", pg.K_UP: "up", pg.K_DOWN: "down",
                       pg.K_TAB: "previous" if getattr(e, "mod", 0) & pg.KMOD_SHIFT else "tab",
-                      pg.K_s: "steam", pg.K_f: "favorite", pg.K_ESCAPE: "back", pg.K_RETURN: "go",
+                      pg.K_s: "steam", pg.K_d: "apps", pg.K_f: "favorite", pg.K_ESCAPE: "back", pg.K_RETURN: "go",
                       pg.K_KP_ENTER: "go", pg.K_SPACE: "go"}.get(e.key)
             if action:
                 self.act(action)
@@ -325,8 +359,22 @@ class Menu:
                 if x or y:
                     self.act("left" if x < 0 else "right" if x > 0 else "up" if y > 0 else "down")
 
-    def loop(self):
+    def present(self, tab):
+        self.confirm = None
+        self.message = ""
+        self.change_tab(tab)
+        self.dirty = True
+        try:
+            from pygame._sdl2.video import Window
+            window = Window.from_display_module()
+            window.restore()
+            window.focus()
+        except (ImportError, pg.error, AttributeError):
+            self.open_display()
+
+    def loop(self, initial=0, sock=None):
         self.open_display()
+        self.change_tab(initial)
         self.render()
         if self.settings.sounds:
             self.chimes.play("hello")
@@ -337,8 +385,11 @@ class Menu:
                 pass
         minute = int(time.time() // 60)
         while self.running:
-            event = pg.event.wait(500)
+            event = pg.event.wait(250 if sock is not None else 500)
             self.event(event)
+            target = session.receive(sock)
+            if target is not None:
+                self.present(target)
             for process in self.external.copy():
                 code = process.poll()
                 if code is not None:
@@ -356,14 +407,21 @@ class Menu:
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--windowed", action="store_true", help="Iniciar em janela")
+    entry = parser.add_mutually_exclusive_group()
+    entry.add_argument("--desktop", dest="page", action="store_const", const="desktop", help="Mostrar aplicativos")
+    entry.add_argument("--system", dest="page", action="store_const", const="system", help="Mostrar ajustes")
     args = parser.parse_args()
-    pg.joystick.init()
-    if controller:
-        controller.init()
-    try:
-        Menu(args.windowed).loop()
-    finally:
-        pg.quit()
+    page = args.page or "games"
+    with session.channel(page, args.windowed) as sock:
+        if sock == "sent":
+            return
+        pg.joystick.init()
+        if controller:
+            controller.init()
+        try:
+            Menu(args.windowed).loop(session.TABS[page], sock)
+        finally:
+            pg.quit()
 
 
 if __name__ == "__main__":
