@@ -13,6 +13,7 @@ gi.require_version("Wnck", "3.0")
 from gi.repository import Gdk, GdkPixbuf, GdkX11, GLib, Gtk, Pango, Wnck
 
 from .runtime import load_settings
+from .wallpaper import Wallpaper
 
 HEIGHT = 64
 LAUNCHER = "/usr/local/bin/robojon"
@@ -192,6 +193,7 @@ class Panel(Gtk.Window):
         self.shortcut("Firefox ESR", icon("firefox-esr", "web-browser-symbolic"), "firefox-esr")
         self.shortcut("Terminal", icon("utilities-terminal-symbolic"), "xfce4-terminal")
         self.tasks = Tasks()
+        self.wallpaper = Wallpaper(self.tasks.screen)
         self.row.pack_start(self.tasks, True, True, 6)
         self.shortcut("Volume", icon("audio-volume-high-symbolic"), "pavucontrol")
         self.shortcut("Conectar à rede", icon("network-wireless-signal-excellent-symbolic"),
@@ -205,7 +207,7 @@ class Panel(Gtk.Window):
         clock.add(self.date)
         self.row.add(clock)
         self.update_clock()
-        GLib.timeout_add_seconds(5, self.update_clock)
+        GLib.timeout_add_seconds(2, self.update_clock)
 
         self.get_screen().connect("monitors-changed", self.place)
         self.get_screen().connect("size-changed", self.place)
@@ -236,7 +238,9 @@ class Panel(Gtk.Window):
         now = datetime.now()
         self.time.set_text(now.strftime("%H:%M"))
         self.date.set_text(now.strftime("%d/%m/%Y"))
-        accent = ACCENTS.get(load_settings().theme, ACCENTS["aurora"])
+        settings = load_settings()
+        self.wallpaper.set_mode(settings.wallpaper)
+        accent = ACCENTS.get(settings.theme, ACCENTS["aurora"])
         if accent != self.accent:
             self.accent = accent
             self.css.load_from_data((CSS % accent).encode())
@@ -268,5 +272,5 @@ class Panel(Gtk.Window):
 
 
 if __name__ == "__main__":
-    Panel()
+    panel = Panel()
     Gtk.main()

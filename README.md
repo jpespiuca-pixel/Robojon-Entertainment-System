@@ -1,6 +1,6 @@
 # Robojon Entertainment System
 
-**Versão experimental 0.2.0** · [Releases do projeto](https://github.com/jpespiuca-pixel/Robojon-Entertainment-System/releases)
+**Versão experimental 0.3.0** · [Releases do projeto](https://github.com/jpespiuca-pixel/Robojon-Entertainment-System/releases)
 
 Distribuição Linux para jogar no PC com controle, teclado ou mouse. Usa Debian 13 x86-64, kernel Linux da série 6.12, Xfce e uma interface de tela cheia em português. A sessão começa em **Jogos**. Em **Sistema**, confira o perfil de desempenho, o som, a conexão e o armazenamento. Entre em **Apps** para abrir os programas instalados ou ver as janelas.
 
@@ -28,6 +28,14 @@ O modo live grava em memória e perde dados ao reiniciar. Use-o para experimenta
 ### Instalação no disco
 
 Faça backup antes de particionar. Abra **Sistema → Energia e manutenção → Instalar no disco** e confirme para abrir o Calamares. O instalador exibe a marca Debian e copia o sistema Robojon da imagem. Reserve pelo menos 15 GiB para o sistema e espaço adicional para os jogos. Confira o disco e as partições antes de aplicar qualquer mudança. Evite usar esta versão experimental em um disco com dados importantes. A instalação completa e a atualização do bootloader em disco precisam de validação adicional.
+
+## Horizonte
+
+![Horizonte, o buraco negro animado do Robojon](docs/horizonte.webp)
+
+Para ver o novo papel de parede, abra **Apps → Ver janelas** ou pressione **Esc** em Jogos. **Super+Espaço** reabre o menu. Em **Sistema → Personalizar → Papel de parede**, alterne entre **Buraco negro animado**, **Buraco negro fixo** e **Órbita** com o direcional ou as setas. Uma prévia mostra o resultado no próprio menu.
+
+O movimento pausa quando a tela fica coberta por uma janela maximizada ou em tela cheia e durante os jogos nativos abertos pela biblioteca. Em um computador com poucos recursos, a opção fixa evita o processamento da animação na área de trabalho. [Detalhes e geração da animação](docs/system.md#papel-de-parede)
 
 ## Área de trabalho do Robojon
 
@@ -73,6 +81,8 @@ Os sons do menu vêm desligados. Ligue-os para ouvir sinais diferentes ao navega
 
 ![Menu de personalização com o robô e as quatro amostras](docs/personalizar.png)
 
+![Prévia animada na tela de personalização](docs/papel-de-parede.png)
+
 </details>
 
 ### Biblioteca e desempenho
@@ -89,7 +99,7 @@ O sistema configura memória compactada zram sob demanda, até metade da RAM ou 
 
 ## Compilação
 
-No GitHub, depois de enviar o projeto para a branch padrão, abra **Actions → Gerar ISO do Robojon → Run workflow**. Após os testes, baixe e extraia o artefato `Robojon-Entertainment-System`. O artefato de teste expira em sete dias. Para preparar uma versão, crie um rascunho no GitHub e envie a tag correspondente (por exemplo, `v0.2.0`). O fluxo da tag anexa a ISO e o SHA-256 ao rascunho após os testes. A publicação é manual.
+No GitHub, depois de enviar o projeto para a branch padrão, abra **Actions → Gerar ISO do Robojon → Run workflow**. Após os testes, baixe e extraia o artefato `Robojon-Entertainment-System`. O artefato de teste expira em sete dias. Para preparar uma versão, crie um rascunho no GitHub e envie a tag correspondente (por exemplo, `v0.3.0`). O fluxo da tag anexa a ISO e o SHA-256 ao rascunho após os testes. A publicação é manual.
 
 Para compilar localmente, use Linux x86-64 com Docker Engine e BuildKit, Make, sha256sum e conexão aos repositórios Debian e Docker Hub. Planeje 20 GiB de espaço livre, ou 45 GiB com o driver de armazenamento VFS. A construção não requer acesso privilegiado a discos nem a dispositivos de loop. Execute na raiz do repositório.
 
@@ -110,7 +120,7 @@ make test
 make run
 ```
 
-Após compilar a imagem, os testes abaixo iniciam VMs QEMU com CPU emulada, sem rede e sem disco gravável. Conferem o botão de jogar e a aba Jogos na tela. O sinal da porta serial antecipa a verificação. Se ele não chegar, o teste procura esses elementos diretamente na tela. Com `--play`, o QEMU envia Enter e Esc para conferir o jogo e o retorno ao painel. No BIOS, esse modo também captura a abertura do instalador para revisão visual, sem interagir com partições. No UEFI, verifica as abas Sistema e Apps e registra a tela após Ctrl+Alt+T. Consulte `build/qa/` para as telas e logs.
+Após compilar a imagem, os testes abaixo iniciam VMs QEMU com CPU emulada, sem rede e sem disco gravável. Conferem o botão de jogar e a aba Jogos na tela. O sinal da porta serial antecipa a verificação. Se ele não chegar, o teste procura esses elementos diretamente na tela. Com `--play`, o QEMU envia Enter e Esc para conferir o jogo e o retorno ao painel. No BIOS, esse modo também captura a abertura do instalador para revisão visual, sem interagir com partições. No UEFI, verifica as abas Sistema e Apps, registra a tela após Ctrl+Alt+T e confirma o retorno com Super+Espaço. Consulte `build/qa/` para as telas e logs.
 
 ```sh
 make smoke EXTRA="--play --timeout 520"

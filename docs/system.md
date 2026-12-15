@@ -10,7 +10,15 @@
 
 Abra **Apps → Ver janelas** ou pressione Esc em Jogos para ver a área de trabalho. A barra reserva 64 pixels na borda inferior e fica escondida em tela cheia. A cor dos destaques acompanha a opção escolhida em **Sistema → Personalizar**. Os ícones à esquerda abrem o menu, os jogos, o gerenciador de arquivos, o navegador e o terminal. Clique no título de uma janela para alternar ou minimizar. À direita ficam áudio, rede, configurações, hora e data.
 
-Se a barra fechar, abra o terminal com **Ctrl+Alt+T** e execute `robojon-panel`. O menu em tela cheia também pode ser iniciado com **Super+Espaço**. Para testar o painel em uma sessão de desenvolvimento no Debian 13, use Python do sistema com `python3-gi`, `gir1.2-gtk-3.0`, `gir1.2-wnck-3.0`, `librsvg2-common` e `x11-utils` em uma sessão X11 de teste. Os atalhos do painel esperam o Robojon instalado em `/usr/local/bin`.
+Se a barra fechar, abra o terminal com **Ctrl+Alt+T** e execute `robojon-panel`. O menu em tela cheia também pode ser iniciado com **Super+Espaço**. Para testar o painel em uma sessão de desenvolvimento no Debian 13, use Python do sistema com `python3-gi`, `python3-gi-cairo`, `gir1.2-gtk-3.0`, `gir1.2-wnck-3.0`, `librsvg2-common` e `x11-utils` em uma sessão X11 de teste. Os atalhos do painel esperam o Robojon instalado em `/usr/local/bin`.
+
+## Papel de parede
+
+Escolha **Sistema → Personalizar → Papel de parede**. O painel aplica a escolha em poucos segundos. Para ver a área de trabalho com o controle, vá a **Apps** e aperte **X** no Xbox ou **□** no PlayStation. No teclado use **F** nessa aba. Pressione **Super+Espaço** para voltar a Jogos.
+
+O fundo padrão, **Horizonte**, mostra a luz do disco de gás curvada ao redor de um buraco negro. A animação tem um ciclo de dez segundos com 120 quadros a 1440 × 810. O Robojon lê os quadros do arquivo local `robojon/assets/horizonte.zip` e ajusta a imagem a cada tela com recorte central. O painel pula quadros sob carga. Se o arquivo não estiver disponível, ele exibe Órbita.
+
+Para recriar a animação a partir do gerador em C++17, instale `g++`, `ffmpeg` com libwebp e `python3` e execute `tools/horizonte.sh` na raiz do projeto. O script recria o arquivo de quadros e a prévia `docs/horizonte.webp`. A compilação normal da ISO usa os quadros incluídos no repositório.
 
 ## Atualizar o sistema instalado
 

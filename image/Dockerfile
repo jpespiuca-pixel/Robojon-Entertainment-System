@@ -33,6 +33,7 @@ RUN --mount=type=bind,target=/src \
     cp -r /src/robojon /usr/lib/python3/dist-packages/robojon && \
     chmod -R a+rX /usr/lib/python3/dist-packages/robojon && \
     test -s /usr/lib/python3/dist-packages/robojon/assets/robojon.svg && \
+    test -s /usr/lib/python3/dist-packages/robojon/assets/horizonte.zip && \
     test -s /usr/share/backgrounds/xfce/xfce-x.svg && \
     python3 -I -c 'from robojon import runtime, orbita; assert runtime.games()[0].available'
 

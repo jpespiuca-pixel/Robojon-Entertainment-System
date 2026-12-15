@@ -24,7 +24,7 @@ def channel(request, windowed=False):
         yield None
         return
 
-    display = os.getenv("DISPLAY", "local").replace("/", "_")
+    display = os.getenv("DISPLAY", "local").removesuffix(".0").replace("/", "_")
     path = root / f"robojon-{display}.sock"
     with socket.socket(socket.AF_UNIX, socket.SOCK_DGRAM) as sock:
         sock.setblocking(False)
@@ -59,3 +59,23 @@ def receive(sock):
         return TABS.get(sock.recv(64).decode("ascii", errors="replace"))
     except BlockingIOError:
         return None
+
+
+@contextmanager
+def playing():
+    """Suspende o fundo também durante um jogo nativo em janela."""
+    runtime = os.getenv("XDG_RUNTIME_DIR")
+    marker = Path(runtime) / "robojon-playing" if runtime else None
+    if marker:
+        try:
+            marker.write_text(str(os.getpid()))
+        except OSError:
+            marker = None
+    try:
+        yield
+    finally:
+        if marker:
+            try:
+                marker.unlink(missing_ok=True)
+            except OSError:
+                pass

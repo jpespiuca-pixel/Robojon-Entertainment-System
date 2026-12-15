@@ -14,6 +14,7 @@ import tempfile
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
 
+WALLPAPERS = ("blackhole", "still", "orbita")
 THEMES = ("aurora", "coral", "lunar", "solar")
 PROFILES = ("auto", "low", "balanced", "performance")
 FPS = {"low": 30, "balanced": 60, "performance": 0}
@@ -46,6 +47,7 @@ class Settings:
     favorites: list[str] = field(default_factory=list)
     theme: str = "aurora"
     sounds: bool = False
+    wallpaper: str = "blackhole"
 
 
 @dataclass(frozen=True)
@@ -161,6 +163,7 @@ def load_settings() -> Settings:
         if isinstance(state.get("favorites"), list) else [],
         state["theme"] if state.get("theme") in THEMES else "aurora",
         state.get("sounds") is True,
+        state["wallpaper"] if state.get("wallpaper") in WALLPAPERS else "blackhole",
     )
 
 

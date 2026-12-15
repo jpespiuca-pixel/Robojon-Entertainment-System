@@ -7,7 +7,7 @@
   <property name="sessions" type="empty">
     <property name="Robojon" type="empty">
       <property name="IsFailsafe" type="bool" value="true"/>
-      <property name="Count" type="int" value="4"/>
+      <property name="Count" type="int" value="3"/>
       <property name="Client0_Command" type="array">
         <value type="string" value="xfwm4"/>
       </property>
@@ -21,10 +21,6 @@
         <value type="string" value="--daemon"/>
       </property>
       <property name="Client2_Priority" type="int" value="30"/>
-      <property name="Client3_Command" type="array">
-        <value type="string" value="xfdesktop"/>
-      </property>
-      <property name="Client3_Priority" type="int" value="35"/>
     </property>
   </property>
 </channel>

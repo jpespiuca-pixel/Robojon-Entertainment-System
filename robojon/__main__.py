@@ -56,7 +56,7 @@ class Menu:
         elif not self.live and Path("/usr/local/bin/robojon").exists():
             system_menu.insert(0, "update")
         home = ["performance", "devices", "look", "refresh", "terminal", "desktop", "power"]
-        self.pages = [[], performance, services, system_menu, home, ["theme", "sounds"], []]
+        self.pages = [[], performance, services, system_menu, home, ["theme", "sounds", "wallpaper"], []]
         self.applications = []
         self.cursor = 0
         self.confirm = None
@@ -158,12 +158,11 @@ class Menu:
             self.view.backdrop.cache_clear()
             self.message = "Biblioteca atualizada."
         else:
-            if key == "theme":
-                i = rt.THEMES.index(self.settings.theme)
-                self.settings.theme = rt.THEMES[(i+direction) % len(rt.THEMES)]
-            elif key == "profile":
-                i = rt.PROFILES.index(self.settings.profile)
-                self.settings.profile = rt.PROFILES[(i + direction) % len(rt.PROFILES)]
+            choices = {"theme": rt.THEMES, "profile": rt.PROFILES, "wallpaper": rt.WALLPAPERS}
+            if key in choices:
+                values = choices[key]
+                i = values.index(getattr(self.settings, key))
+                setattr(self.settings, key, values[(i + direction) % len(values)])
             else:
                 setattr(self.settings, key, not getattr(self.settings, key))
             try:
@@ -206,9 +205,10 @@ class Menu:
         del self.view
         pg.display.quit()
         try:
-            process = rt.launch(game, self.settings, self.hw)
-            if process.wait():
-                self.message = "O jogo retornou um erro. Confira o driver e as opções de desempenho."
+            with session.playing():
+                process = rt.launch(game, self.settings, self.hw)
+                if process.wait():
+                    self.message = "O jogo retornou um erro. Confira o driver e as opções de desempenho."
         finally:
             self.open_display()
             self.axes.clear()
@@ -271,7 +271,7 @@ class Menu:
                     self.index = (self.index + step) % len(self.games)
                 elif action in ("up", "down"):
                     self.row = (self.row + step) % len(self.options)
-                elif self.options[self.row] in ("profile", "hud", "scaling", "volume", "theme", "sounds"):
+                elif self.options[self.row] in ("profile", "hud", "scaling", "volume", "theme", "sounds", "wallpaper"):
                     self.setting(step)
             if not self.settings.sounds:
                 self.chimes.close()
@@ -362,15 +362,17 @@ class Menu:
     def present(self, tab):
         self.confirm = None
         self.message = ""
+        # No Pygame 2.6, um Window temporário pode deixar uma referência
+        # inválida nos eventos SDL. Reabra só o vídeo e preserve os controles.
+        if not pg.display.get_active() or not pg.key.get_focused():
+            self.view.backdrop.cache_clear()
+            self.view.cover.cache_clear()
+            del self.view
+            pg.display.quit()
+            self.open_display()
+            self.axes.clear()
         self.change_tab(tab)
         self.dirty = True
-        try:
-            from pygame._sdl2.video import Window
-            window = Window.from_display_module()
-            window.restore()
-            window.focus()
-        except (ImportError, pg.error, AttributeError):
-            self.open_display()
 
     def loop(self, initial=0, sock=None):
         self.open_display()
@@ -385,7 +387,12 @@ class Menu:
                 pass
         minute = int(time.time() // 60)
         while self.running:
-            event = pg.event.wait(250 if sock is not None else 500)
+            preview = (self.tab == 5 and self.options[self.row] == "wallpaper"
+                       and self.settings.wallpaper == "blackhole" and pg.display.get_active())
+            timeout = 250 if sock is not None else 500
+            event = pg.event.wait(83 if preview else timeout)
+            if preview:
+                self.dirty = True
             self.event(event)
             target = session.receive(sock)
             if target is not None:

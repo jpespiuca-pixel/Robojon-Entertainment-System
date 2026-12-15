@@ -4,6 +4,8 @@ from datetime import datetime
 from functools import lru_cache
 from pathlib import Path
 import platform
+import time
+from zipfile import BadZipFile, ZipFile
 from io import BytesIO
 
 import pygame as pg
@@ -315,6 +317,26 @@ class View:
             self.text(value, box.x+23, box.y+56, 22, WHITE, True, limit=300)
             self.hits.append((box, ("quick", target)))
 
+    def wallpaper_preview(self, mode):
+        size = (576, 324)
+        image = self.space
+        if mode != "orbita":
+            index = int(time.monotonic() * 12) % 120 if mode == "blackhole" else 0
+            try:
+                with ZipFile(ASSETS / "horizonte.zip") as archive:
+                    data = archive.read(f"{index:03}.jpg")
+                image = pg.image.load(BytesIO(data), "frame.jpg")
+            except (KeyError, BadZipFile, OSError, pg.error):
+                pass
+        card = pg.transform.smoothscale(image, size).convert_alpha()
+        mask = pg.Surface(size, pg.SRCALPHA)
+        pg.draw.rect(mask, WHITE, mask.get_rect(), border_radius=20)
+        card.blit(mask, (0, 0), special_flags=pg.BLEND_RGBA_MULT)
+        self.canvas.blit(card, (780, 225))
+        self.text("ÁREA DE TRABALHO", 780, 582, 17, self.accent, True)
+        self.text("Use ← e → para trocar o fundo.", 780, 620, 21, bold=True)
+        self.text("Veja em Apps → Ver janelas.", 780, 664, 20, DIM)
+
     def system(self, app):
         if app.tab != 4:
             back = self.text("‹", 80, 132, 56, self.accent)
@@ -323,7 +345,7 @@ class View:
         if app.tab == 4:
             mode = "Sessão live" if app.live else "Robojon"
             self.text(f"{mode}   /   {__version__}", 1359, 164, 19, DIM, True, right=True)
-        labels = {"look": "Personalizar", "theme": "Cor de destaque",
+        labels = {"look": "Personalizar", "theme": "Cor de destaque", "wallpaper": "Papel de parede",
                   "sounds": "Sons do menu", "terminal": "Terminal", "performance": "Desempenho", "devices": "Dispositivos",
                   "power": "Energia e manutenção", "profile": "Perfil de desempenho", "hud": "Métricas do MangoHud",
                   "scaling": "Ampliação FSR", "refresh": "Atualizar biblioteca",
@@ -333,7 +355,9 @@ class View:
                   "update": "Atualizar pacotes…", "shutdown": "Desligar", "reboot": "Reiniciar",
                   "suspend": "Suspender"}
         toggle = {False: "Desligado", True: "Ligado"}
-        values = {"theme": PALETTES[app.settings.theme][0], "sounds": toggle[app.settings.sounds],
+        wallpapers = {"blackhole": "Buraco negro animado", "still": "Buraco negro fixo", "orbita": "Órbita"}
+        values = {"wallpaper": wallpapers[app.settings.wallpaper],
+                  "theme": PALETTES[app.settings.theme][0], "sounds": toggle[app.settings.sounds],
                   "profile": PROFILES[app.settings.profile], "hud": toggle[app.settings.hud],
                   "scaling": toggle[app.settings.scaling]}
         values["volume"] = f"−    {app.volume}%    +" if app.volume is not None else "Indisponível"
@@ -359,6 +383,9 @@ class View:
                 self.hits.append((button, ("back" if i else "confirm", None)))
             return
         if app.tab == 5:
+            if app.options[app.row] == "wallpaper":
+                self.wallpaper_preview(app.settings.wallpaper)
+                return
             self.canvas.blit(self.mascot, (909, 205))
             self.text("ROBOJON", 946, 460, 32, self.accent, True)
             for i, (_, color) in enumerate(PALETTES.values()):
@@ -367,7 +394,8 @@ class View:
                 if self.accent == color:
                     pg.draw.circle(self.canvas, WHITE, point, 27, 2)
                 self.hits.append((pg.Rect(point[0]-28, point[1]-28, 56, 56), ("palette", i)))
-            self.text("Use ← e → para mudar a cor.", 875, 628, 20, DIM)
+            hint = "mudar a cor" if app.row == 0 else "alternar os sons"
+            self.text(f"Use ← e → para {hint}.", 1038, 628, 20, DIM, centered=True)
             return
         if app.tab == 4:
             self.dashboard(app)

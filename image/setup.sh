@@ -68,8 +68,7 @@ compression-algorithm = zstd
 swap-priority = 100
 ZRAM
 
-# A sessão X11 mantém o gerenciador de janelas e o papel de parede.
-# O painel Robojon é iniciado uma única vez pelo autostart do XDG.
+# O Xfwm gerencia as janelas. O painel e o fundo iniciam juntos pelo XDG.
 config=/etc/skel/.config/xfce4/xfconf/xfce-perchannel-xml
 mkdir -p "$config"
 install -m 644 /tmp/image/xfce/*.xml "$config/"

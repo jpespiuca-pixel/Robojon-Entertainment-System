@@ -124,7 +124,9 @@ def check_desktop(monitor, tmp, out):
     # A saída do painel é automática. O conteúdo do terminal requer revisão.
     time.sleep(25)
     check_frame(monitor, tmp, out / "uefi-terminal.png", tab="minimized")
-    print("Sistema e Apps abriram. Confira visualmente a captura do terminal.")
+    key(monitor, "meta_l", "spc")
+    check_frame(monitor, tmp, out / "uefi-reabrir.png")
+    print("Sistema e Apps abriram, o menu voltou após Super+Espaço. Confira a captura do terminal.")
 
 
 def boot(iso, out, uefi, timeout, tmp, play, installer):
@@ -211,13 +213,13 @@ def main():
     parser.add_argument("iso", type=Path)
     parser.add_argument("--out", type=Path, default=Path("out"))
     parser.add_argument("--play", action="store_true",
-                        help="Abrir Órbita e voltar ao menu. No UEFI, testar também Sistema, Apps e Terminal.")
+                        help="Abrir Órbita e voltar ao menu. No UEFI, testar também Sistema, Apps, Terminal e Super+Espaço.")
     parser.add_argument("--installer", action="store_true", help="Capturar a abertura do instalador")
     parser.add_argument("--uefi", action="store_true")
     parser.add_argument("--timeout", type=int, default=360, help="limite em segundos")
     args = parser.parse_args()
     if args.uefi and args.play and args.installer:
-        parser.error("No UEFI, execute --installer separadamente de --play, que termina no terminal.")
+        parser.error("No UEFI, execute --installer separadamente de --play.")
     if not args.iso.is_file() or args.timeout < 1:
         parser.error("Informe uma ISO existente e um tempo limite positivo.")
     with tempfile.TemporaryDirectory() as tmp:
