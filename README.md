@@ -49,6 +49,13 @@ Em **Apps**, use o direcional para escolher um aplicativo e confirme com A, × o
 
 A barra foi criada para o Robojon com GTK e libwnck. A sessão usa os serviços e o gerenciador de janelas do Xfce. A barra substitui os painéis tradicionais e deixa o papel de parede livre de ícones. Na área de trabalho, alguns aplicativos e diálogos ainda precisam de teclado ou mouse.
 
+<details>
+<summary>Ver a área de trabalho da ISO em uma máquina virtual com 2 GiB de RAM</summary>
+
+![Barra do Robojon e fundo Horizonte na sessão live](docs/area-de-trabalho.png)
+
+</details>
+
 ## Controles
 
 O atalho **Steam** fica no topo da tela em todas as abas. Pressione **Y** no Xbox, **△** no PlayStation ou **S** no teclado para abrir o Big Picture sem procurar a capa. Para abrir uma linha de comando, clique em **Terminal**, pressione **Ctrl+Alt+T** ou escolha **Sistema → Terminal** com o controle. O painel minimiza enquanto o terminal abre. Use Alt+Tab para voltar.
