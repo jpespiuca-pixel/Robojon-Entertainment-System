@@ -11,7 +11,7 @@ from io import BytesIO
 import pygame as pg
 
 from . import runtime as rt
-from . import __version__, artwork
+from . import __version__, artwork, graphics, stores
 
 SIZE = (1440, 810)
 WHITE = (250, 252, 255)
@@ -26,7 +26,7 @@ DARK = (8, 14, 35)
 ASSETS = Path(__file__).with_name("assets")
 PROFILES = {"auto": "Automático", "low": "Leve", "balanced": "Equilibrado",
             "performance": "Desempenho"}
-TABS = ("Jogos", "Desempenho", "Dispositivos", "Energia e manutenção", "Sistema", "Personalizar", "Aplicativos")
+TABS = ("Jogos", "Desempenho", "Dispositivos", "Energia e manutenção", "Sistema", "Personalizar", "Aplicativos", "Compatibilidade")
 
 
 COLUMNS = 5
@@ -39,6 +39,7 @@ SYMBOLS = {
     "look": "M4 7h4m5 0h7M4 17h8m5 0h3M13 7a2.5 2.5 0 1 1-5 0 2.5 2.5 0 1 1 5 0M17 17a2.5 2.5 0 1 1-5 0 2.5 2.5 0 1 1 5 0",
     "refresh": "M20 9a8 8 0 0 0-14-3L3 9m0-5v5h5m-4 6a8 8 0 0 0 14 3l3-3m0 5v-5h-5",
     "terminal": "M3 4h18v16H3ZM7 9l3 3-3 3m6 0h4",
+    "compat": "M7 5h10q2 0 2 2v10q0 2-2 2H7q-2 0-2-2V7q0-2 2-2M9 2v3m6-3v3M9 19v3m6-3v3M2 9h3m-3 6h3M19 9h3m-3 6h3M8 12l3 3 5-6",
     "desktop": "M3 4h18v13H3ZM12 17v3M8 21h8",
     "power": "M12 2v10M6 5a9 9 0 1 0 12 0",
     "network": "M2 8q10-9 20 0M5 12q7-6 14 0M9 16q3-3 6 0M12 19v1",
@@ -73,6 +74,12 @@ def details(game):
         return "Enfrente curvas de terra numa corrida contra o relógio.", "Jogar"
     if game.id == "steam":
         return "Use o controle para explorar a Steam em tela cheia.", "Big Picture"
+    if game.kind == "store":
+        if game.id in stores.CLIENTS:
+            return "Abra o aplicativo para gerenciar seus jogos.", "Abrir"
+        return "Instalado pela loja neste computador.", "Jogar"
+    if game.kind == "desktop":
+        return "Instalado na área de trabalho do Linux.", "Jogar"
     if game.kind == "steam":
         return "Instalado pela Steam neste computador.", "Jogar"
     return game.hint or "Adicionado a partir deste computador.", "Jogar"
@@ -176,6 +183,10 @@ class View:
         size = 90 if len(current.name) < 12 else 50
         if current.kind == "steam":
             source = "BIG PICTURE" if current.id == "steam" else "STEAM"
+        elif current.kind == "store":
+            source = current.id.split("-")[0].upper()
+        elif current.id.startswith("local-wine-"):
+            source = "WINDOWS   /   WINE"
         elif current.id == "orbita":
             source = "ROBOJON   /   ARCADE"
         else:
@@ -283,13 +294,15 @@ class View:
         effective = rt.effective_profile(app.settings, app.hw)
         fps = rt.FPS[effective]
         limit = f"Até {fps} FPS" if fps else "FPS sem limite"
+        if app.settings.clean:
+            limit = "Sem ferramentas extras"
         details = {
             "performance": (PROFILES[effective], limit, "Perfil de jogo"),
             "look": (PALETTES[app.settings.theme][0], "Sons ligados" if app.settings.sounds else "Sons desligados", "Personalização"),
             "devices": ("Dispositivos", "Áudio, tela e conexões", "Preferências"),
             "refresh": ("Biblioteca", "Buscar jogos instalados", "Atualização"),
             "terminal": ("Terminal", "Ctrl + Alt + T", "Atalho"),
-            "desktop": ("Aplicativos", "Abrir a grade de apps", "Área de trabalho"),
+            "compat": ("Compatibilidade", "Placa de vídeo, lojas e Wine", "Jogos"),
             "power": ("Energia", "Instalação e sessão" if app.live else "Atualizações e sessão", "Manutenção"),
         }
         title, detail, caption = details[selected]
@@ -337,6 +350,36 @@ class View:
         self.text("Use ← e → para trocar o fundo.", 780, 620, 21, bold=True)
         self.text("Veja em Apps → Ver janelas.", 780, 664, 20, DIM)
 
+    def compatibility(self, app):
+        help_text = {
+            "diagnostics": ("Diagnóstico local", "Confira Vulkan, OpenGL, áudio e controles.",
+                            "O relatório abre no terminal."),
+            "gpu": ("Computadores híbridos", "Escolha a GPU para iniciar jogos nativos.",
+                    "O padrão respeita a seleção do sistema."),
+            "clean": ("Inicialização simples", "Desativa GameMode, MangoHud e Gamescope.",
+                      "Experimente se um jogo fechar ao abrir."),
+            "wined3d": ("Proton com OpenGL", "Alternativa para jogos Direct3D 9 a 11",
+                        "em placas com suporte limitado ao Vulkan."),
+            "stores": ("Clientes de jogos", "O Lutris já vem na imagem.",
+                       "Instale Heroic e Bottles no sistema em disco."),
+            "wine": ("Jogos de Windows", "O Wine é opcional no sistema em disco.",
+                     "Após instalar, volte aqui e escolha um .exe."),
+            "joystick": ("Controles USB e Bluetooth", "Teste os botões e eixos no jstest-gtk.",
+                         "Emparelhe o Bluetooth em Dispositivos."),
+        }
+        key = app.options[app.row]
+        title, line1, line2 = help_text[key]
+        self.text("COMPATIBILIDADE", 770, 243, 17, self.accent, True)
+        self.text(title, 770, 287, 32, bold=True, limit=590)
+        self.text(line1, 770, 357, 21, DIM, limit=590)
+        self.text(line2, 770, 398, 21, DIM, limit=590)
+        if key in ("gpu", "clean", "wined3d"):
+            self.text("STEAM NATIVA", 770, 508, 17, self.accent, True)
+            self.text("Nas opções de inicialização do jogo, use", 770, 550, 21, DIM)
+            self.text("robojon-run %command%", 770, 602, 24, self.accent, True)
+        else:
+            self.text("Super + Espaço reabre o menu.", 770, 572, 20, self.accent, True)
+
     def system(self, app):
         if app.tab != 4:
             back = self.text("‹", 80, 132, 56, self.accent)
@@ -349,14 +392,20 @@ class View:
                   "sounds": "Sons do menu", "terminal": "Terminal", "performance": "Desempenho", "devices": "Dispositivos",
                   "power": "Energia e manutenção", "profile": "Perfil de desempenho", "hud": "Métricas do MangoHud",
                   "scaling": "Ampliação FSR", "refresh": "Atualizar biblioteca",
-                  "install": "Instalar no disco…", "desktop": "Aplicativos",
+                  "install": "Instalar no disco…", "compat": "Compatibilidade",
+                  "gpu": "Placa de vídeo", "clean": "Iniciar sem extras", "wined3d": "Proton com OpenGL",
+                  "stores": "Lojas de jogos", "joystick": "Testar controle", "diagnostics": "Diagnóstico",
+                  "wine": "Adicionar jogo do Wine" if rt.which_tool("wine") else "Instalar Wine…",
                   "volume": "Volume", "wifi": "Conectar ao Wi-Fi", "network": "Conexões de rede", "bluetooth": "Bluetooth",
                   "display": "Tela e resolução", "audio": "Dispositivos de áudio",
                   "update": "Atualizar pacotes…", "shutdown": "Desligar", "reboot": "Reiniciar",
                   "suspend": "Suspender"}
         toggle = {False: "Desligado", True: "Ligado"}
         wallpapers = {"blackhole": "Buraco negro animado", "still": "Buraco negro fixo", "orbita": "Órbita"}
-        values = {"wallpaper": wallpapers[app.settings.wallpaper],
+        gpu_names = {"auto": "Padrão do sistema", "nvidia": "NVIDIA PRIME", "mesa": "Outra GPU Mesa"}
+        mode = app.settings.gpu if app.settings.gpu in graphics.modes(app.hw) else "auto"
+        values = {"gpu": gpu_names[mode], "clean": toggle[app.settings.clean], "wined3d": toggle[app.settings.wined3d],
+                  "wallpaper": wallpapers[app.settings.wallpaper],
                   "theme": PALETTES[app.settings.theme][0], "sounds": toggle[app.settings.sounds],
                   "profile": PROFILES[app.settings.profile], "hud": toggle[app.settings.hud],
                   "scaling": toggle[app.settings.scaling]}
@@ -400,6 +449,9 @@ class View:
         if app.tab == 4:
             self.dashboard(app)
             return
+        if app.tab == 7:
+            self.compatibility(app)
+            return
         if app.tab == 2:
             self.text("REDE ATIVA", 770, 243, 17, self.accent, True)
             self.text(app.network, 770, 284, 25, bold=True, limit=586)
@@ -430,10 +482,12 @@ class View:
             self.text("GPU não detectada", 770, 370)
         fps = rt.FPS[rt.effective_profile(app.settings, app.hw)]
         self.text("PRÓXIMA EXECUÇÃO", 770, 516, 17, self.accent, True)
-        self.text(f"Limite de {fps} FPS" if fps else "Sem limite adicional", 770, 552, 25, bold=True)
+        limit = f"Limite de {fps} FPS" if fps else "Sem limite adicional"
+        self.text("Iniciar sem extras" if app.settings.clean else limit, 770, 552, 25, bold=True)
         tools = [t for t, binary in (("GameMode", "gamemoderun"), ("MangoHud", "mangohud"),
                                     ("Gamescope", "gamescope")) if rt.which_tool(binary)]
-        self.text("   /   ".join(tools) or "Sem ferramentas de desempenho", 770, 595, 19, DIM)
+        status = "Ajustável em Compatibilidade" if app.settings.clean else "   /   ".join(tools)
+        self.text(status or "Sem ferramentas de desempenho", 770, 595, 19, DIM)
         self.text("Opção de inicialização na Steam nativa", 770, 648, 18, DIM)
         self.text("robojon-run %command%", 770, 679, 20, self.accent, True)
 

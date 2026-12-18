@@ -28,16 +28,19 @@ _FIRST = {
     "firefox.desktop": (0, "Firefox"),
     "thunar.desktop": (1, "Arquivos"),
     "xfce4-terminal.desktop": (2, "Terminal"),
-    "xfce-settings-manager.desktop": (3, "Ajustes"),
-    "org.xfce.mousepad.desktop": (4, "Editor de texto"),
-    "mousepad.desktop": (4, "Editor de texto"),
-    "org.xfce.ristretto.desktop": (5, "Imagens"),
-    "ristretto.desktop": (5, "Imagens"),
-    "xfce4-taskmanager.desktop": (6, "Tarefas"),
-    "org.xfce.taskmanager.desktop": (6, "Tarefas"),
-    "blueman-manager.desktop": (7, "Bluetooth"),
-    "nm-connection-editor.desktop": (8, "Redes"),
-    "xfce4-appfinder.desktop": (9, "Buscar apps"),
+    "libreoffice-writer.desktop": (3, "LibreOffice Writer"),
+    "libreoffice-calc.desktop": (4, "LibreOffice Calc"),
+    "libreoffice-impress.desktop": (5, "LibreOffice Impress"),
+    "xfce-settings-manager.desktop": (6, "Ajustes"),
+    "org.xfce.mousepad.desktop": (7, "Editor de texto"),
+    "mousepad.desktop": (7, "Editor de texto"),
+    "org.xfce.ristretto.desktop": (8, "Imagens"),
+    "ristretto.desktop": (8, "Imagens"),
+    "xfce4-taskmanager.desktop": (9, "Tarefas"),
+    "org.xfce.taskmanager.desktop": (9, "Tarefas"),
+    "blueman-manager.desktop": (10, "Bluetooth"),
+    "nm-connection-editor.desktop": (11, "Redes"),
+    "xfce4-appfinder.desktop": (12, "Buscar apps"),
 }
 _SKIP = {
     "robojon", "robojon-panel", "steam", "com.valvesoftware.steam", "luanti", "net.minetest.minetest",
@@ -110,7 +113,7 @@ def _read_entry(path, desktops):
         return None
 
 
-def list_apps() -> list[App]:
+def list_apps(*, games_only=False) -> list[App]:
     """Respeita a precedência do XDG, inclusive quando o usuário oculta uma entrada."""
     roots = _roots()
     dirs = list(_icon_dirs(roots))
@@ -136,13 +139,23 @@ def list_apps() -> list[App]:
                   or app_id.startswith("steam_app_")
                   or _SECONDARY.intersection((categories or "").split(";"))):
                 continue
+            if games_only:
+                if "Game" not in (categories or "").split(";"):
+                    continue
+                # Jogos da Steam e das lojas já têm atalhos específicos.
+                excluded = {"lutris", "heroic", "bottles", "net.lutris.lutris",
+                            "com.heroicgameslauncher.hgl", "com.usebottles.bottles",
+                            "net.minetest.luanti", "org.luanti.luanti", "org.neverball.neverball"}
+                if (app_id[:-8].lower() in excluded or Path(program or "").name.lower() in excluded
+                        or app_id.lower().startswith(("lutris-", "heroic-", "steam_app_"))):
+                    continue
             image = _icon(icon, dirs)
             if app_id == "thunar.desktop":
                 folder_icon = root / "icons/Adwaita/scalable/places/folder.svg"
                 if folder_icon.is_file():
                     image = str(folder_icon)
             apps.append(App(app_id, name, image, str(path)))
-    return sorted(apps, key=lambda a: (_FIRST.get(a.id, (10,))[0], a.name.casefold(), a.id))
+    return sorted(apps, key=lambda a: (_FIRST.get(a.id, (len(_FIRST),))[0], a.name.casefold(), a.id))
 
 
 def launch(app: App) -> None:

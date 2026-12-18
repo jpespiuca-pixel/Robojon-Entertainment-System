@@ -3,7 +3,7 @@
 ## Abrir um jogo
 
 - **Steam** abre o cliente no modo Big Picture. No primeiro uso, conclua o download e faça login. Para jogos de Windows, use a opção de compatibilidade do título para selecionar uma versão do Proton quando necessário.
-- **Jogos instalados do Steam** aparecem a partir dos manifestos de instalações locais e das pastas indicadas em `steamapps/libraryfolders.vdf`. Após uma instalação, use **Sistema → Atualizar biblioteca**. O leitor reconhece as pastas padrão do Steam nativo e do Flatpak. Quando ambos estão presentes, o nativo tem preferência. As capas vêm do cache local do Steam, sem downloads pelo painel.
+- **Jogos instalados do Steam** aparecem a partir dos manifestos de instalações locais e das pastas indicadas em `steamapps/libraryfolders.vdf`. Após uma instalação, use **Sistema → Atualizar biblioteca**. O leitor reconhece as pastas padrão do Steam nativo e do Flatpak. Quando ambos estão presentes, o Robojon consulta os dois e prefere o cliente nativo em caso de AppID repetido. Ele reconhece as pastas externas listadas pela Steam quando estão montadas. As capas vêm do cache local do Steam, sem downloads pelo painel.
 
 A disponibilidade de um atalho indica a presença do programa de abertura. Jogos, contas e licenças comerciais são responsabilidade do usuário. As exigências de GPU, as proteções contra trapaça e a compatibilidade com o Proton variam por jogo.
 
@@ -58,9 +58,13 @@ O modo automático usa o número de processadores lógicos disponíveis, a RAM v
 | --- | --- | --- | --- |
 | `low` | Menos de 4 processadores lógicos, menos de 6 GiB de RAM ou sem driver reconhecido | 30 | 1280 × 720 |
 | `balanced` | Demais máquinas | 60 | 1600 × 900 |
-| `performance` | Pelo menos 8 processadores lógicos, 14 GiB de RAM e uma placa com driver reconhecido e 6 GiB de VRAM detectados | Sem limite adicional | 1920 × 1080 |
+| `performance` | Pelo menos 8 processadores lógicos, 14 GiB de RAM e pelo menos uma GPU com driver reconhecido. Cada GPU reconhecida deve informar ao menos 6 GiB de VRAM | Sem limite adicional | 1920 × 1080 |
 
-O painel reconhece os drivers `amdgpu`, `i915`, `xe`, `nvidia` e `nouveau`. Alguns não informam a VRAM pelo sysfs. Nesses casos, selecione o perfil manualmente se necessário. Detectar o driver é apenas um indício de aceleração. Em computadores com mais de uma GPU, o driver e o próprio aplicativo determinam qual delas será usada.
+O painel reconhece os drivers `amdgpu`, `radeon`, `i915`, `xe`, `nvidia` e `nouveau`. Alguns não informam a VRAM pelo sysfs. Nesses casos, selecione o perfil manualmente se necessário. Detectar o driver é apenas um indício de aceleração. Em computadores com mais de uma GPU, o driver e o próprio aplicativo determinam qual delas será usada.
+
+A estimativa de RAM considera limites do cgroup v2. Se a NVIDIA não informar VRAM pelo sysfs, o Robojon tenta uma consulta local ao `nvidia-smi` com limite de um segundo quando o driver proprietário estiver ativo.
+
+Use **Sistema → Compatibilidade** para definir a GPU em [PCs híbridos](hibridos.md), iniciar sem ferramentas extras ou ativar WineD3D no Proton via `robojon-run`. Esta opção afeta todos os jogos envolvidos pelo comando. Desligue-a depois do teste. A configuração de GPU também se aplica a executáveis locais. Clientes de lojas e atalhos de aplicativos são abertos diretamente.
 
 A configuração fica em `~/.config/robojon/settings.json`. As mudanças valem para as próximas execuções. No modo live sem persistência, a configuração se perde ao reiniciar a máquina.
 

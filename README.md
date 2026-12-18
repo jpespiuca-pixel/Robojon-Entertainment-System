@@ -1,6 +1,6 @@
 # Robojon Entertainment System
 
-**Versão experimental 0.3.0** · [Releases do projeto](https://github.com/jpespiuca-pixel/Robojon-Entertainment-System/releases)
+**Versão experimental 0.4.0** · [Releases do projeto](https://github.com/jpespiuca-pixel/Robojon-Entertainment-System/releases)
 
 Distribuição Linux para jogar no PC com controle, teclado ou mouse. Usa Debian 13 x86-64, kernel Linux da série 6.12, Xfce e uma interface de tela cheia em português. A sessão começa em **Jogos**. Em **Sistema**, confira o perfil de desempenho, o som, a conexão e o armazenamento. Entre em **Apps** para abrir os programas instalados ou ver as janelas.
 
@@ -28,6 +28,20 @@ O modo live grava em memória e perde dados ao reiniciar. Use-o para experimenta
 ### Instalação no disco
 
 Faça backup antes de particionar. Abra **Sistema → Energia e manutenção → Instalar no disco** e confirme para abrir o Calamares. O instalador exibe a marca Debian e copia o sistema Robojon da imagem. Reserve pelo menos 15 GiB para o sistema e espaço adicional para os jogos. Confira o disco e as partições antes de aplicar qualquer mudança. Evite usar esta versão experimental em um disco com dados importantes. A instalação completa e a atualização do bootloader em disco precisam de validação adicional.
+
+## LibreOffice
+
+Pressione **D** ou vá a **Apps** para abrir **Writer**, **Calc** ou **Impress**. A suíte em português também inclui Draw, Math, corretor ortográfico e fontes para documentos de outros pacotes de escritório. Funciona sem internet. Na sessão live, salve os arquivos em uma unidade persistente. [Atalhos e formatos de arquivo](docs/libreoffice.md)
+
+## Jogos e compatibilidade
+
+O Robojon reúne a Steam, o Lutris, os jogos Linux com atalhos na categoria Jogos e as bibliotecas locais reconhecidas. Depois de instalar um título ou montar um disco externo, use **Sistema → Atualizar biblioteca**.
+
+![Ajustes de compatibilidade do Robojon](docs/compatibilidade.png)
+
+- Em **Sistema → Compatibilidade**, consulte o [diagnóstico de hardware](docs/hardware.md), selecione a [GPU em computadores híbridos](docs/hibridos.md) e [teste o controle](docs/controles.md).
+- A opção **Iniciar sem extras** ajuda a diagnosticar conflitos com ferramentas de desempenho. Para placas antigas, **Proton com OpenGL** permite experimentar WineD3D em jogos Direct3D 9 a 11. Para aplicar os ajustes na Steam nativa, use `robojon-run %command%` nas opções de inicialização do jogo.
+- O Lutris vem na imagem. O assistente de [lojas](docs/lojas.md) oferece Heroic e Bottles como opções. Para jogos locais de Windows, use o [assistente do Wine](docs/wine.md). As instalações opcionais pedem confirmação e exigem o sistema em disco.
 
 ## Horizonte
 
@@ -106,7 +120,7 @@ O sistema configura memória compactada zram sob demanda, até metade da RAM ou 
 
 ## Compilação
 
-No GitHub, depois de enviar o projeto para a branch padrão, abra **Actions → Gerar ISO do Robojon → Run workflow**. Após os testes, baixe e extraia o artefato `Robojon-Entertainment-System`. O artefato de teste expira em sete dias. Para preparar uma versão, crie um rascunho no GitHub e envie a tag correspondente (por exemplo, `v0.3.0`). O fluxo da tag anexa a ISO e o SHA-256 ao rascunho após os testes. A publicação é manual.
+No GitHub, depois de enviar o projeto para a branch padrão, abra **Actions → Gerar ISO do Robojon → Run workflow**. Após os testes, baixe e extraia o artefato `Robojon-Entertainment-System`. O artefato de teste expira em sete dias. Para preparar uma versão, crie um rascunho no GitHub e envie a tag correspondente (por exemplo, `v0.4.0`). O fluxo da tag anexa a ISO e o SHA-256 ao rascunho após os testes. A publicação é manual.
 
 Para compilar localmente, use Linux x86-64 com Docker Engine e BuildKit, Make, sha256sum e conexão aos repositórios Debian e Docker Hub. Planeje 20 GiB de espaço livre, ou 45 GiB com o driver de armazenamento VFS. A construção não requer acesso privilegiado a discos nem a dispositivos de loop. Execute na raiz do repositório.
 

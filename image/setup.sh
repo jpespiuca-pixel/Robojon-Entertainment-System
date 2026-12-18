@@ -46,7 +46,10 @@ mkdir -p /etc/default/grub.d
 echo 'GRUB_DISTRIBUTOR="Robojon Entertainment System"' > /etc/default/grub.d/robojon.cfg
 
 # Cópia normalizada para que os arquivos de origem possam ter umask 077.
-install -m 755 /tmp/image/robojon-nvidia /usr/local/bin/
+install -m 755 /tmp/image/robojon-nvidia /tmp/image/robojon-wine /usr/local/bin/
+printf '%s\n' '#!/bin/sh' 'exec /usr/bin/python3 -I -m robojon.diagnostics "$@"' > /usr/local/bin/robojon-check
+printf '%s\n' '#!/bin/sh' 'exec /usr/bin/python3 -I -m robojon.flatpak "$@"' > /usr/local/bin/robojon-lojas
+chmod 755 /usr/local/bin/robojon-check /usr/local/bin/robojon-lojas
 install -m 644 /tmp/image/robojon.desktop /tmp/image/robojon-panel.desktop /usr/share/applications/
 install -m 644 /tmp/image/robojon.desktop /tmp/image/robojon-panel.desktop /etc/xdg/autostart/
 install -m 644 /tmp/image/robojon-ready.* /etc/systemd/system/

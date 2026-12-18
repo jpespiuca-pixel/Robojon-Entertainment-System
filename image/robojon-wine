@@ -1,0 +1,4 @@
+#!/usr/bin/python3 -I
+from robojon.wine import main
+
+raise SystemExit(main())

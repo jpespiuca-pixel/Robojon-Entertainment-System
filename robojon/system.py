@@ -10,6 +10,11 @@ _SUPPLIES = Path("/sys/class/power_supply")
 _SINK = "@DEFAULT_AUDIO_SINK@"
 _TOOLS = {
     "terminal": ("xfce4-terminal",),
+    "diagnostics": ("xfce4-terminal", "--hold", "--execute", "/usr/local/bin/robojon-check"),
+    "stores": ("xfce4-terminal", "--hold", "--execute", "/usr/local/bin/robojon-lojas"),
+    "wine_install": ("xfce4-terminal", "--hold", "--execute", "/usr/local/bin/robojon-wine", "--install"),
+    "wine_add": ("xfce4-terminal", "--hold", "--execute", "/usr/local/bin/robojon-wine", "--pick"),
+    "joystick": ("jstest-gtk",),
     "wifi": ("xfce4-terminal", "--execute", "nmtui", "connect"),
     "network": ("nm-connection-editor",),
     "bluetooth": ("blueman-manager",),

@@ -4,6 +4,7 @@ import argparse
 import os
 from pathlib import Path
 import shutil
+import stat
 import subprocess
 import sys
 import time
@@ -17,8 +18,26 @@ except ImportError:
 
 from . import runtime as rt
 from .ui import SIZE, COLUMNS, PAGE_SIZE, View
-from . import apps, session, system
+from . import apps, artwork, graphics, session, system
 from .sound import Chimes
+
+
+def init_pads():
+    # O SDL carrega o banco ao iniciar. Preserve a escolha explícita do usuário.
+    mapping = rt._config() / "gamecontrollerdb.txt"
+    try:
+        info = mapping.lstat()
+        if stat.S_ISREG(info.st_mode) and 0 < info.st_size <= 4 * 1024 * 1024:
+            os.environ.setdefault("SDL_GAMECONTROLLERCONFIG_FILE", str(mapping.absolute()))
+    except OSError:
+        pass
+    # Com um subsistema indisponível ainda se pode usar o teclado e o mouse.
+    try:
+        pg.joystick.init()
+        if controller:
+            controller.init()
+    except pg.error:
+        pass
 
 
 def library(windowed):
@@ -33,6 +52,14 @@ def library(windowed):
             games.append(rt.Game(name, title, (binary,)))
     steam, *others = rt.games()
     games.insert(3, steam)
+    launcher = rt.which_tool("gio")
+    if launcher:
+        known = {game.name.casefold() for game in games + others}
+        for item in apps.list_apps(games_only=True):
+            if item.name.casefold() not in known:
+                others.append(rt.Game("xdg-" + item.id, item.name, (launcher, "launch", item.filename),
+                                      "desktop", desktop_icon=item.icon))
+                known.add(item.name.casefold())
     return games + others
 
 
@@ -55,8 +82,9 @@ class Menu:
             system_menu.insert(0, "install")
         elif not self.live and Path("/usr/local/bin/robojon").exists():
             system_menu.insert(0, "update")
-        home = ["performance", "devices", "look", "refresh", "terminal", "desktop", "power"]
-        self.pages = [[], performance, services, system_menu, home, ["theme", "sounds", "wallpaper"], []]
+        home = ["performance", "devices", "look", "compat", "refresh", "terminal", "power"]
+        compat = ["diagnostics", "gpu", "clean", "wined3d", "stores", "wine", "joystick"]
+        self.pages = [[], performance, services, system_menu, home, ["theme", "sounds", "wallpaper"], [], compat]
         self.applications = []
         self.cursor = 0
         self.confirm = None
@@ -132,8 +160,8 @@ class Menu:
 
     def setting(self, direction=1, confirmed=False):
         key = self.options[self.row]
-        if key in ("performance", "devices", "power", "look"):
-            self.change_tab({"performance": 1, "devices": 2, "power": 3, "look": 5}[key])
+        if key in ("performance", "devices", "power", "look", "compat"):
+            self.change_tab({"performance": 1, "devices": 2, "power": 3, "look": 5, "compat": 7}[key])
         elif key in ("install", "shutdown", "reboot", "suspend", "update") and not confirmed:
             self.confirm = key
         elif key == "volume":
@@ -142,11 +170,15 @@ class Menu:
                 self.message = "Nenhuma saída de áudio disponível."
         elif key in ("shutdown", "reboot", "suspend"):
             self.external.append(system.power(key))
-        elif key in ("terminal", "audio", "display", "wifi", "network", "bluetooth", "update"):
+        elif key in ("terminal", "audio", "display", "wifi", "network", "bluetooth", "update",
+                     "diagnostics", "stores", "wine", "joystick"):
+            if key == "wine":
+                if self.live:
+                    self.message = "Instale o Robojon no disco para configurar o Wine."
+                    return
+                key = "wine_add" if rt.which_tool("wine") else "wine_install"
             self.external.append(system.tool(key))
             pg.display.iconify()
-        elif key == "desktop":
-            self.change_tab(6)
         elif key == "install":
             subprocess.Popen(["calamares-install-debian"])
             self.running = False
@@ -156,12 +188,17 @@ class Menu:
             self.index = 0
             self.view.cover.cache_clear()
             self.view.backdrop.cache_clear()
+            artwork.icon.cache_clear()
             self.message = "Biblioteca atualizada."
         else:
-            choices = {"theme": rt.THEMES, "profile": rt.PROFILES, "wallpaper": rt.WALLPAPERS}
+            choices = {"theme": rt.THEMES, "profile": rt.PROFILES, "wallpaper": rt.WALLPAPERS,
+                       "gpu": graphics.modes(self.hw)}
             if key in choices:
                 values = choices[key]
-                i = values.index(getattr(self.settings, key))
+                current = getattr(self.settings, key)
+                i = values.index(current) if current in values else 0
+                if key == "gpu" and len(values) == 1:
+                    self.message = "O sistema não detectou outra GPU compatível com PRIME."
                 setattr(self.settings, key, values[(i + direction) % len(values)])
             else:
                 setattr(self.settings, key, not getattr(self.settings, key))
@@ -242,8 +279,8 @@ class Menu:
             elif action == "back":
                 if value == "pad" and not self.tab:
                     self.index = 0
-                elif self.tab in (1, 2, 3, 5):
-                    focus = self.pages[4].index({1: "performance", 2: "devices", 3: "power", 5: "look"}[self.tab])
+                elif self.tab in (1, 2, 3, 5, 7):
+                    focus = self.pages[4].index({1: "performance", 2: "devices", 3: "power", 5: "look", 7: "compat"}[self.tab])
                     self.change_tab(4)
                     self.row = focus
                 elif self.tab:
@@ -271,7 +308,8 @@ class Menu:
                     self.index = (self.index + step) % len(self.games)
                 elif action in ("up", "down"):
                     self.row = (self.row + step) % len(self.options)
-                elif self.options[self.row] in ("profile", "hud", "scaling", "volume", "theme", "sounds", "wallpaper"):
+                elif self.options[self.row] in ("profile", "hud", "scaling", "volume", "theme",
+                                               "sounds", "wallpaper", "gpu", "clean", "wined3d"):
                     self.setting(step)
             if not self.settings.sounds:
                 self.chimes.close()
@@ -284,9 +322,50 @@ class Menu:
         except (OSError, ValueError) as error:
             self.message = f"Não foi possível concluir. {error}"
 
+    def connect_pad(self, index):
+        try:
+            stick = pg.joystick.Joystick(index)
+            instance = stick.get_instance_id()
+            name = (stick.get_name() or "").casefold()
+            vendor = stick.get_guid()[8:12].lower()
+        except (pg.error, UnicodeError):
+            return  # Pode ter sido desconectado antes da leitura do evento.
+        pad = stick
+        if controller and controller.get_init():
+            try:
+                if controller.is_controller(index):
+                    pad = controller.Controller(index)
+                    name += " " + (pad.name or "").casefold()
+            except (pg.error, UnicodeError):
+                pass
+        self.pads[instance] = pad
+        if vendor == "4c05" or any(label in name for label in
+                                   ("dualsense", "dualshock", "playstation", "ps3", "ps4", "ps5")):
+            self.ps_pads.add(instance)
+        self.active_pad = instance
+        self.dirty = True
+
+    def pad_axis(self, event):
+        if event.axis not in (pg.CONTROLLER_AXIS_LEFTX, pg.CONTROLLER_AXIS_LEFTY):
+            return
+        # SDL envia inteiros nos controles mapeados e frações nos genéricos.
+        value = event.value / 32767 if event.type == pg.CONTROLLERAXISMOTION else event.value
+        key = (event.instance_id, event.axis)
+        if abs(value) < .32:
+            self.axes.pop(key, None)
+        elif abs(value) > .65:
+            direction = 1 if value > 0 else -1
+            if self.axes.get(key) != direction:
+                self.axes[key] = direction
+                actions = ("left", "right") if event.axis == pg.CONTROLLER_AXIS_LEFTX else ("up", "down")
+                self.pad_action(actions[value > 0], event)
+
     def pad_action(self, action, event):
         if action:
-            self.active_pad = getattr(event, "instance_id", self.active_pad)
+            instance = getattr(event, "instance_id", self.active_pad)
+            if instance is not None and instance not in self.pads:
+                return
+            self.active_pad = instance
             self.act(action, "pad" if action == "back" else None)
 
     def event(self, e):
@@ -314,27 +393,21 @@ class Menu:
         elif e.type in (pg.WINDOWEXPOSED, pg.WINDOWRESTORED, pg.WINDOWFOCUSGAINED):
             self.dirty = True
         elif e.type == pg.JOYDEVICEADDED:
-            try:
-                stick = pg.joystick.Joystick(e.device_index)
-                mapped = controller and controller.is_controller(e.device_index)
-                self.active_pad = stick.get_instance_id()
-                self.pads[self.active_pad] = controller.Controller(e.device_index) if mapped else stick
-                name = stick.get_name().lower()
-                if (stick.get_guid().lower()[8:12] == "4c05" or
-                        any(label in name for label in ("dualsense", "dualshock", "playstation", "ps4", "ps5"))):
-                    self.ps_pads.add(self.active_pad)
-                self.dirty = True
-            except pg.error:
-                pass
-        elif e.type == pg.JOYDEVICEREMOVED:
+            self.connect_pad(e.device_index)
+        elif e.type in (pg.JOYDEVICEREMOVED, pg.CONTROLLERDEVICEREMOVED):
             self.pads.pop(e.instance_id, None)
             self.ps_pads.discard(e.instance_id)
             if self.active_pad == e.instance_id:
                 self.active_pad = next(iter(self.pads), None)
-            self.axes.clear()
+            for axis in (0, 1):
+                self.axes.pop((e.instance_id, axis), None)
             self.dirty = True
+        elif e.type == pg.CONTROLLERAXISMOTION:
+            if e.instance_id in self.pads:
+                self.pad_axis(e)
         elif e.type == pg.CONTROLLERBUTTONDOWN:
             self.pad_action({pg.CONTROLLER_BUTTON_A: "go", pg.CONTROLLER_BUTTON_B: "back",
+                      pg.CONTROLLER_BUTTON_BACK: "back",
                       pg.CONTROLLER_BUTTON_DPAD_LEFT: "left", pg.CONTROLLER_BUTTON_DPAD_RIGHT: "right",
                       pg.CONTROLLER_BUTTON_DPAD_UP: "up", pg.CONTROLLER_BUTTON_DPAD_DOWN: "down",
                       pg.CONTROLLER_BUTTON_RIGHTSHOULDER: "tab", pg.CONTROLLER_BUTTON_LEFTSHOULDER: "previous",
@@ -342,22 +415,18 @@ class Menu:
                       pg.CONTROLLER_BUTTON_START: "tab"}.get(e.button), e)
         elif e.type in (pg.JOYBUTTONDOWN, pg.JOYHATMOTION, pg.JOYAXISMOTION):
             pad = self.pads.get(e.instance_id)
-            if e.type == pg.JOYAXISMOTION and e.axis in (0, 1):
-                key = (e.instance_id, e.axis)
-                if abs(e.value) < .32:
-                    self.axes[key] = False
-                if abs(e.value) > .65 and not self.axes.get(key):
-                    self.axes[key] = True
-                    self.act((("left", "right"), ("up", "down"))[e.axis][e.value > 0])
-            elif controller and isinstance(pad, controller.Controller):
+            # Os controles mapeados geram também eventos JOY com índices físicos.
+            if pad is None or (controller and isinstance(pad, controller.Controller)):
                 return
+            if e.type == pg.JOYAXISMOTION:
+                self.pad_axis(e)
             elif e.type == pg.JOYBUTTONDOWN:
                 self.pad_action({0: "go", 1: "back", 2: "favorite", 3: "steam",
-                                 4: "previous", 5: "tab", 7: "tab"}.get(e.button), e)
+                                 4: "previous", 5: "tab", 6: "back", 7: "tab"}.get(e.button), e)
             elif e.type == pg.JOYHATMOTION:
                 x, y = e.value
                 if x or y:
-                    self.act("left" if x < 0 else "right" if x > 0 else "up" if y > 0 else "down")
+                    self.pad_action("left" if x < 0 else "right" if x > 0 else "up" if y > 0 else "down", e)
 
     def present(self, tab):
         self.confirm = None
@@ -422,9 +491,7 @@ def main():
     with session.channel(page, args.windowed) as sock:
         if sock == "sent":
             return
-        pg.joystick.init()
-        if controller:
-            controller.init()
+        init_pads()
         try:
             Menu(args.windowed).loop(session.TABS[page], sock)
         finally:

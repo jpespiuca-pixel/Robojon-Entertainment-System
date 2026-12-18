@@ -1,0 +1,9 @@
+firmware-brcm80211 firmware-intel-misc firmware-intel-sound firmware-cirrus firmware-libertas firmware-ti-connectivity firmware-ath9k-htc firmware-zd1211 firmware-linux-free bluez-firmware firmware-bnx2 firmware-bnx2x
+mesa-va-drivers mesa-va-drivers:i386 mesa-vdpau-drivers mesa-vdpau-drivers:i386 intel-media-va-driver intel-media-va-driver:i386 i965-va-driver i965-va-driver:i386 vainfo vdpauinfo
+joystick evtest jstest-gtk alsa-ucm-conf pipewire-alsa:i386
+gstreamer1.0-plugins-ugly
+libegl1:i386 libegl-mesa0:i386 libgles2:i386 libglu1-mesa:i386 libsdl2-2.0-0:i386 libsdl3-0 libsdl3-0:i386 libsdl1.2debian libsdl1.2debian:i386 libopenal1:i386 libpulse0:i386 libasound2t64:i386 libvdpau1 libvdpau1:i386 libva-drm2:i386 libfontconfig1:i386 libusb-1.0-0:i386 libfaudio0 libfaudio0:i386 libgamemode0:i386
+lutris
+gstreamer1.0-libav libasound2-plugins
+libreoffice-writer libreoffice-calc libreoffice-impress libreoffice-draw libreoffice-math
+libreoffice-gtk3 libreoffice-l10n-pt-br hunspell-pt-br hyphen-pt-br fonts-liberation2 fonts-crosextra-carlito fonts-crosextra-caladea
