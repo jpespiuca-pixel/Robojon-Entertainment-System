@@ -5,7 +5,7 @@ import os
 from pathlib import Path
 import socket
 
-TABS = {"games": 0, "system": 4, "desktop": 6}
+TABS = {"games": 0, "system": 4, "desktop": 6, "documents": 8}
 
 
 @contextmanager

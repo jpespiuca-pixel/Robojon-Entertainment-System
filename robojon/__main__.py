@@ -18,7 +18,7 @@ except ImportError:
 
 from . import runtime as rt
 from .ui import SIZE, COLUMNS, PAGE_SIZE, View
-from . import apps, artwork, graphics, session, system
+from . import apps, artwork, documents, graphics, session, system
 from .sound import Chimes
 
 
@@ -84,7 +84,9 @@ class Menu:
             system_menu.insert(0, "update")
         home = ["performance", "devices", "look", "compat", "refresh", "terminal", "power"]
         compat = ["diagnostics", "gpu", "clean", "wined3d", "stores", "wine", "joystick"]
-        self.pages = [[], performance, services, system_menu, home, ["theme", "sounds", "wallpaper"], [], compat]
+        self.pages = [[], performance, services, system_menu, home, ["theme", "sounds", "wallpaper"], [], compat, []]
+        self.office = []
+        self.recent = []
         self.applications = []
         self.cursor = 0
         self.confirm = None
@@ -113,10 +115,17 @@ class Menu:
     def change_tab(self, index):
         self.tab = index
         self.row = 0
-        if self.tab == 6:
+        self.recent = []
+        if self.tab in (6, 8):
             self.applications = apps.list_apps()
             self.cursor = 0
             self.view.app_icon.cache_clear()
+        if self.tab == 8:
+            # Os nomes dos arquivos só são consultados ao abrir Documentos.
+            catalog = {entry.id: entry for entry in self.applications}
+            self.office = [(name, catalog[key]) for name in ("writer", "calc", "impress", "draw", "math")
+                           if (key := f"libreoffice-{name}.desktop") in catalog]
+            self.recent = documents.recent()
         if self.tab in (2, 4):
             self.volume = system.volume()
             self.network = system.network()
@@ -225,6 +234,28 @@ class Menu:
             else:
                 self.cursor = min(count - 1, max(0, self.cursor + step))
 
+    def document_action(self, action, value):
+        # A primeira coluna oferece o seletor de arquivos e documentos novos.
+        n = 1 + len(self.office)
+        if action == "document":
+            self.row = value
+            action = "go"
+        if action == "go":
+            if 0 < self.row < n:
+                apps.launch(self.office[self.row - 1][1])
+            else:
+                path = self.recent[self.row - n] if self.row else None
+                self.external.append(documents.launch(path))
+            pg.display.iconify()
+        elif action in ("up", "down"):
+            start, count = (0, n) if self.row < n else (n, len(self.recent))
+            step = 1 if action == "down" else -1
+            self.row = start + (self.row - start + step) % count
+        elif action == "right" and self.row < n and self.recent:
+            self.row = n + min(self.row, len(self.recent) - 1)
+        elif action == "left" and self.row >= n:
+            self.row = min(self.row - n, n - 1)
+
     def play(self, game=None):
         game = game or self.games[self.index]
         if not game.available:
@@ -271,14 +302,18 @@ class Menu:
                     self.row = self.options.index(value)
             elif action == "apps":
                 self.change_tab(6)
+            elif action == "documents":
+                self.change_tab(8)
             elif action in ("tab", "previous"):
                 cycle = (0, 4, 6)
-                current = self.tab if self.tab in cycle else 4
+                current = 6 if self.tab == 8 else self.tab if self.tab in cycle else 4
                 target = cycle[(cycle.index(current) + (1 if action == "tab" else -1)) % len(cycle)]
                 self.change_tab(target if value is None else value)
             elif action == "back":
                 if value == "pad" and not self.tab:
                     self.index = 0
+                elif self.tab == 8:
+                    self.change_tab(6)
                 elif self.tab in (1, 2, 3, 5, 7):
                     focus = self.pages[4].index({1: "performance", 2: "devices", 3: "power", 5: "look", 7: "compat"}[self.tab])
                     self.change_tab(4)
@@ -289,6 +324,8 @@ class Menu:
                     self.running = False
             elif self.tab == 6:
                 self.desktop(action, value)
+            elif self.tab == 8:
+                self.document_action(action, value)
             elif action == "game":
                 if self.index == value:
                     self.play()
@@ -377,7 +414,7 @@ class Menu:
                 return
             action = {pg.K_LEFT: "left", pg.K_RIGHT: "right", pg.K_UP: "up", pg.K_DOWN: "down",
                       pg.K_TAB: "previous" if getattr(e, "mod", 0) & pg.KMOD_SHIFT else "tab",
-                      pg.K_s: "steam", pg.K_d: "apps", pg.K_f: "favorite", pg.K_ESCAPE: "back", pg.K_RETURN: "go",
+                      pg.K_o: "documents", pg.K_s: "steam", pg.K_d: "apps", pg.K_f: "favorite", pg.K_ESCAPE: "back", pg.K_RETURN: "go",
                       pg.K_KP_ENTER: "go", pg.K_SPACE: "go"}.get(e.key)
             if action:
                 self.act(action)
@@ -408,6 +445,7 @@ class Menu:
         elif e.type == pg.CONTROLLERBUTTONDOWN:
             self.pad_action({pg.CONTROLLER_BUTTON_A: "go", pg.CONTROLLER_BUTTON_B: "back",
                       pg.CONTROLLER_BUTTON_BACK: "back",
+                      pg.CONTROLLER_BUTTON_LEFTSTICK: "documents" if self.tab == 6 else None,
                       pg.CONTROLLER_BUTTON_DPAD_LEFT: "left", pg.CONTROLLER_BUTTON_DPAD_RIGHT: "right",
                       pg.CONTROLLER_BUTTON_DPAD_UP: "up", pg.CONTROLLER_BUTTON_DPAD_DOWN: "down",
                       pg.CONTROLLER_BUTTON_RIGHTSHOULDER: "tab", pg.CONTROLLER_BUTTON_LEFTSHOULDER: "previous",
@@ -422,7 +460,8 @@ class Menu:
                 self.pad_axis(e)
             elif e.type == pg.JOYBUTTONDOWN:
                 self.pad_action({0: "go", 1: "back", 2: "favorite", 3: "steam",
-                                 4: "previous", 5: "tab", 6: "back", 7: "tab"}.get(e.button), e)
+                                 4: "previous", 5: "tab", 6: "back", 7: "tab",
+                                 8: "documents" if self.tab == 6 else None}.get(e.button), e)
             elif e.type == pg.JOYHATMOTION:
                 x, y = e.value
                 if x or y:
@@ -486,6 +525,7 @@ def main():
     entry = parser.add_mutually_exclusive_group()
     entry.add_argument("--desktop", dest="page", action="store_const", const="desktop", help="Mostrar aplicativos")
     entry.add_argument("--system", dest="page", action="store_const", const="system", help="Mostrar ajustes")
+    entry.add_argument("--documents", dest="page", action="store_const", const="documents", help="Mostrar documentos")
     args = parser.parse_args()
     page = args.page or "games"
     with session.channel(page, args.windowed) as sock:

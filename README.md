@@ -1,6 +1,6 @@
 # Robojon Entertainment System
 
-**Versão experimental 0.4.0** · [Releases do projeto](https://github.com/jpespiuca-pixel/Robojon-Entertainment-System/releases)
+**Versão experimental 0.4.1** · [Releases do projeto](https://github.com/jpespiuca-pixel/Robojon-Entertainment-System/releases)
 
 Distribuição Linux para jogar no PC com controle, teclado ou mouse. Usa Debian 13 x86-64, kernel Linux da série 6.12, Xfce e uma interface de tela cheia em português. A sessão começa em **Jogos**. Em **Sistema**, confira o perfil de desempenho, o som, a conexão e o armazenamento. Entre em **Apps** para abrir os programas instalados ou ver as janelas.
 
@@ -30,6 +30,10 @@ O modo live grava em memória e perde dados ao reiniciar. Use-o para experimenta
 Faça backup antes de particionar. Abra **Sistema → Energia e manutenção → Instalar no disco** e confirme para abrir o Calamares. O instalador exibe a marca Debian e copia o sistema Robojon da imagem. Reserve pelo menos 15 GiB para o sistema e espaço adicional para os jogos. Confira o disco e as partições antes de aplicar qualquer mudança. Evite usar esta versão experimental em um disco com dados importantes. A instalação completa e a atualização do bootloader em disco precisam de validação adicional.
 
 ## LibreOffice
+
+Pressione **O** para abrir **Documentos** ou clique no ícone do Writer na barra da área de trabalho. Com o controle, entre em **Apps** e pressione o analógico esquerdo. A tela reúne a criação de arquivos e até cinco documentos recentes.
+
+![Documentos na sessão live](docs/documentos.png)
 
 Pressione **D** ou vá a **Apps** para abrir **Writer**, **Calc** ou **Impress**. A suíte em português também inclui Draw, Math, corretor ortográfico e fontes para documentos de outros pacotes de escritório. Funciona sem internet. Na sessão live, salve os arquivos em uma unidade persistente. [Atalhos e formatos de arquivo](docs/libreoffice.md)
 
@@ -120,7 +124,7 @@ O sistema configura memória compactada zram sob demanda, até metade da RAM ou 
 
 ## Compilação
 
-No GitHub, depois de enviar o projeto para a branch padrão, abra **Actions → Gerar ISO do Robojon → Run workflow**. Após os testes, baixe e extraia o artefato `Robojon-Entertainment-System`. O artefato de teste expira em sete dias. Para preparar uma versão, crie um rascunho no GitHub e envie a tag correspondente (por exemplo, `v0.4.0`). O fluxo da tag anexa a ISO e o SHA-256 ao rascunho após os testes. A publicação é manual.
+No GitHub, depois de enviar o projeto para a branch padrão, abra **Actions → Gerar ISO do Robojon → Run workflow**. Após os testes, baixe e extraia o artefato `Robojon-Entertainment-System`. O artefato de teste expira em sete dias. Para preparar uma versão, crie um rascunho no GitHub e envie a tag correspondente (por exemplo, `v0.4.1`). O fluxo da tag anexa a ISO e o SHA-256 ao rascunho após os testes. A publicação é manual.
 
 Para compilar localmente, use Linux x86-64 com Docker Engine e BuildKit, Make, sha256sum e conexão aos repositórios Debian e Docker Hub. Planeje 20 GiB de espaço livre, ou 45 GiB com o driver de armazenamento VFS. A construção não requer acesso privilegiado a discos nem a dispositivos de loop. Execute na raiz do repositório.
 
@@ -141,7 +145,7 @@ make test
 make run
 ```
 
-Após compilar a imagem, os testes abaixo iniciam VMs QEMU com CPU emulada, sem rede e sem disco gravável. Conferem o botão de jogar e a aba Jogos na tela. O sinal da porta serial antecipa a verificação. Se ele não chegar, o teste procura esses elementos diretamente na tela. Com `--play`, o QEMU envia Enter e Esc para conferir o jogo e o retorno ao painel. No BIOS, esse modo também captura a abertura do instalador para revisão visual, sem interagir com partições. No UEFI, verifica as abas Sistema e Apps, registra a tela após Ctrl+Alt+T e confirma o retorno com Super+Espaço. Consulte `build/qa/` para as telas e logs.
+Após compilar a imagem, os testes abaixo iniciam VMs QEMU com CPU emulada, sem rede e sem disco gravável. Conferem o botão de jogar e a aba Jogos na tela. O sinal da porta serial antecipa a verificação. Se ele não chegar, o teste procura esses elementos diretamente na tela. Com `--play`, o QEMU envia Enter e Esc para conferir o jogo e o retorno ao painel. No BIOS, esse modo também captura a abertura do instalador para revisão visual, sem interagir com partições. No UEFI, verifica Sistema, Apps e Documentos, registra a tela após Ctrl+Alt+T e confirma o retorno com Super+Espaço. Consulte `build/qa/` para as telas e logs.
 
 ```sh
 make smoke EXTRA="--play --timeout 520"

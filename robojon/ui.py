@@ -40,6 +40,8 @@ SYMBOLS = {
     "refresh": "M20 9a8 8 0 0 0-14-3L3 9m0-5v5h5m-4 6a8 8 0 0 0 14 3l3-3m0 5v-5h-5",
     "terminal": "M3 4h18v16H3ZM7 9l3 3-3 3m6 0h4",
     "compat": "M7 5h10q2 0 2 2v10q0 2-2 2H7q-2 0-2-2V7q0-2 2-2M9 2v3m6-3v3M9 19v3m6-3v3M2 9h3m-3 6h3M19 9h3m-3 6h3M8 12l3 3 5-6",
+    "documents": "M6 2h8l5 5v15H5V2h1M14 2v6h5M9 12h6m-6 5h6",
+    "folder": "M2 7V5q0-1 2-1h6l3 3h7q2 0 2 2v9q0 2-2 2H4q-2 0-2-2Z",
     "desktop": "M3 4h18v13H3ZM12 17v3M8 21h8",
     "power": "M12 2v10M6 5a9 9 0 1 0 12 0",
     "network": "M2 8q10-9 20 0M5 12q7-6 14 0M9 16q3-3 6 0M12 19v1",
@@ -147,7 +149,7 @@ class View:
         # Símbolo compartilhado entre sessão, painel e área de trabalho.
         c.blit(self.mark, (69, 24))
         self.text("ROBOJON", 150, 45, 27, WHITE, True)
-        active = app.tab if app.tab in (0, 6) else 4
+        active = 6 if app.tab == 8 else app.tab if app.tab in (0, 6) else 4
         for name, x, tab in (("Jogos", 356, 0), ("Sistema", 484, 4), ("Apps", 658, 6)):
             rect = self.text(name, x, 48, 22, WHITE if active == tab else DIM, True)
             if active == tab:
@@ -243,6 +245,11 @@ class View:
 
     def desktop(self, app):
         self.text("Aplicativos", 80, 142, 46, bold=True)
+        docs = pg.Rect(821, 139, 265, 55)
+        pg.draw.rect(self.canvas, (30, 44, 79), docs, border_radius=28)
+        self.symbol("documents", 845, 153, self.accent)
+        self.text("Documentos", 889, 154, 20, WHITE, True)
+        self.hits.append((docs, ("documents", None)))
         windows = pg.Rect(1106, 139, 253, 55)
         pg.draw.rect(self.canvas, (30, 44, 79), windows, border_radius=28)
         self.symbol("desktop", 1130, 153, self.accent)
@@ -288,6 +295,52 @@ class View:
 
     def symbol(self, key, x, y, color):
         self.canvas.blit(symbol(key, color), (x, y))
+
+    def documents(self, app):
+        back = self.text("‹", 80, 132, 56, self.accent)
+        self.hits.append((back.inflate(42, 22), ("back", None)))
+        self.text("Documentos", 125, 142, 46, bold=True)
+        if app.live:
+            self.text("Sessão live   /   Salve em outra unidade antes de desligar.",
+                      1359, 163, 18, self.accent, True, right=True)
+        self.text("LIBREOFFICE", 80, 225, 17, self.accent, True)
+        self.text("RECENTES", 692, 225, 17, self.accent, True)
+        labels = {"writer": "Texto", "calc": "Planilha", "impress": "Apresentação",
+                  "draw": "Desenho", "math": "Fórmula"}
+        for i in range(1 + len(app.office)):
+            r = pg.Rect(80, 267 + 75*i, 565, 63)
+            selected = app.row == i
+            color = DARK if selected else WHITE
+            pg.draw.rect(self.canvas, self.accent if selected else (24, 37, 68), r, border_radius=18)
+            self.hits.append((r, ("document", i)))
+            if i == 0:
+                self.symbol("folder", r.x+23, r.y+17, color)
+                self.text("Abrir arquivo…", r.x+76, r.y+18, 22, color, True)
+                continue
+            name, entry = app.office[i-1]
+            picture = self.app_icon(entry.icon)
+            if picture:
+                self.canvas.blit(pg.transform.smoothscale(picture, (40, 40)), (r.x+17, r.y+11))
+            else:
+                self.symbol("documents", r.x+23, r.y+17, color)
+            self.text(labels[name], r.x+76, r.y+18, 22, color, True)
+            self.text(name.title(), r.right-24, r.y+20, 19, DARK if selected else DIM, right=True)
+        for i, path in enumerate(app.recent):
+            index = i+1+len(app.office)
+            r = pg.Rect(692, 267 + 90*i, 668, 78)
+            selected = app.row == index
+            color = DARK if selected else WHITE
+            pg.draw.rect(self.canvas, self.accent if selected else (16, 28, 57), r, border_radius=18)
+            self.hits.append((r, ("document", index)))
+            self.symbol("documents", r.x+22, r.y+24, color)
+            self.text(path.name, r.x+70, r.y+12, 21, color, True, limit=570)
+            self.text(path.parent.name or "/", r.x+70, r.y+44, 17, DARK if selected else DIM, limit=570)
+        if not app.recent:
+            panel = pg.Rect(692, 267, 668, 438)
+            pg.draw.rect(self.canvas, (16, 28, 57), panel, border_radius=22)
+            self.canvas.blit(self.orbit, (927, 315))
+            self.text("Nenhum documento recente", panel.centerx, 525, 26, WHITE, True, centered=True)
+            self.text("Abra um arquivo ou crie um documento.", panel.centerx, 578, 20, DIM, centered=True)
 
     def dashboard(self, app):
         selected = app.options[app.row]
@@ -502,6 +555,8 @@ class View:
             self.canvas.blit(tint, (0, 0))
             if app.tab == 6:
                 self.desktop(app)
+            elif app.tab == 8:
+                self.documents(app)
             else:
                 self.system(app)
         else:
@@ -515,7 +570,11 @@ class View:
             self.text(app.message, 80, 760, 18, self.accent, limit=1280)
             return self.canvas
         if app.tab == 6:
-            commands = [(select, "Abrir"), (fav, "Ver janelas"), (switch, "Jogos"), (back, "Voltar")]
+            docs_key = ("L3" if app.playstation else "LS") if app.pads else "O"
+            commands = [(select, "Abrir"), (docs_key, "Documentos"), (fav, "Ver janelas"),
+                        (switch, "Jogos"), (back, "Voltar")]
+        elif app.tab == 8:
+            commands = [(select, "Abrir"), ("← →", "Trocar coluna"), (back, "Apps")]
         elif app.tab == 4:
             commands = [(select, "Selecionar"), (switch, "Apps"), (back, "Jogos")]
         elif app.tab:

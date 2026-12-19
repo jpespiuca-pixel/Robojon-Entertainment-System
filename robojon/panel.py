@@ -190,6 +190,7 @@ class Panel(Gtk.Window):
         self.separator()
         self.shortcut("Jogos", icon("input-gaming"), LAUNCHER)
         self.shortcut("Arquivos", icon("folder"), "thunar")
+        self.shortcut("Documentos", icon("libreoffice-writer", "x-office-document"), LAUNCHER, "--documents")
         self.shortcut("Firefox ESR", icon("firefox-esr", "web-browser-symbolic"), "firefox-esr")
         self.shortcut("Terminal", icon("utilities-terminal-symbolic"), "xfce4-terminal")
         self.tasks = Tasks()

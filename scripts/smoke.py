@@ -88,6 +88,9 @@ def frame_matches(ppm, game=False, *, tab="games"):
         xs, ys = range(0, 1440, 16), range(0, 810, 16)
         return (not active and hits(xs, ys, lambda r, g, b: max(r, g, b) < 8) > 200
                 and hits(xs, ys, lambda r, g, b: max(r, g, b) - min(r, g, b) > 40) > 25)
+    if tab == "documents":
+        # Documentos mantém Apps sublinhado, com Abrir arquivo em destaque.
+        return active == {"desktop"} and hits(range(95, 620, 8), range(275, 320, 4), cyan) > 500
     if active != {tab}:
         return False
     if tab == "system":
@@ -119,6 +122,10 @@ def check_desktop(monitor, tmp, out):
     check_frame(monitor, tmp, out / "uefi-sistema.png", tab="system")
     key(monitor, "d")
     check_frame(monitor, tmp, out / "uefi-desktop.png", tab="desktop")
+    key(monitor, "o")
+    check_frame(monitor, tmp, out / "uefi-documentos.png", tab="documents")
+    key(monitor, "esc")
+    check_frame(monitor, tmp, out / "uefi-apps-volta.png", tab="desktop")
     key(monitor, "ctrl", "alt", "t")
     # O Xfce pode levar alguns segundos para desenhar a janela no TCG.
     # A saída do painel é automática. O conteúdo do terminal requer revisão.
@@ -126,7 +133,7 @@ def check_desktop(monitor, tmp, out):
     check_frame(monitor, tmp, out / "uefi-terminal.png", tab="minimized")
     key(monitor, "meta_l", "spc")
     check_frame(monitor, tmp, out / "uefi-reabrir.png")
-    print("Sistema e Apps abriram, o menu voltou após Super+Espaço. Confira a captura do terminal.")
+    print("Sistema, Apps e Documentos abriram, o menu voltou após Super+Espaço. Confira a captura do terminal.")
 
 
 def boot(iso, out, uefi, timeout, tmp, play, installer):
